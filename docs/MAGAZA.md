@@ -67,17 +67,32 @@ Apple'ın yönlendirmesini izleyin.
 
 ## 5. Teknik zorunluluklar
 
-- [ ] Android targetSdk 36 (31 Ağustos 2026'dan beri zorunlu). Flutter
-      3.41.4'ün varsayılanı derleme çıktısında kontrol edilmeli
-      (`flutter build appbundle`).
-- [ ] 16 KB bellek sayfası desteği (Flutter 3.32+, güncel eklentiler).
+- [x] Android targetSdk 36 (31 Ağustos 2026'dan beri zorunlu): release
+      AAB'nin birleşik manifestinde `targetSdkVersion="36"`, `minSdkVersion="26"`
+      (1 Ara 2026).
+- [x] 16 KB bellek sayfası desteği: AAB'deki 64 bit (arm64-v8a, x86_64) `.so`
+      dosyalarının hepsi ≥ 16 KB hizalı (`llvm-readelf -lW`, 1 Ara 2026). Tek
+      4 KB'lık dosya ML Kit'in 32 bit `armeabi-v7a/libbarhopper_v3.so`'su; 16 KB
+      sayfalı cihazlar yalnız 64 bit çalıştırdığından etkisi yok. Bağımlılık
+      güncellenince yeniden bakın.
 - [ ] En düşük Android sürümü 8.0 (minSdk 26; mesh paketi ister). Mağaza
       sayfasında ve ekip duyurusunda belirtin.
-- [ ] **Release imzası:** `android/key.properties` (storeFile, storePassword,
-      keyAlias, keyPassword) varsa `build.gradle.kts` upload keystore ile
-      imzalar; dosya yoksa debug imzaya düşer (mağazaya gitmez). Keystore
-      üretin (`keytool -genkeypair -v -keystore upload.jks -alias upload
-      -keyalg RSA -keysize 2048 -validity 10000`), Play App Signing'i açın.
+- [x] **Release imzası (1 Ara 2026):** yükleme anahtarı
+      `C:\Users\Salih\Keystores\kunye-upload.jks` (PKCS12, takma ad `upload`,
+      RSA 4096, 2054'e dek geçerli, SHA-256 `DA:35:BA:7F:…:89:0D:28`). Şifre
+      `android/key.properties`'te ve anahtarın yanındaki `kunye-key.properties`'te;
+      ikisi de git'e girmez. `build.gradle.kts` dosya varsa bu anahtarla imzalar,
+      yoksa debug imzaya düşer (Play kabul etmez). Release AAB bu anahtarla
+      imzalanıp doğrulandı (`jarsigner -verify`).
+- [ ] **`Keystores` klasörünü (anahtar + şifre) bilgisayar dışına yedekleyin**
+      (şifre yöneticisi + çevrimdışı kopya). Codemagic'e de bu dosya yüklenir.
+- [ ] Play Console'da Play App Signing açık kalsın (varsayılan): bu anahtar
+      yalnız *yükleme* anahtarıdır, kaybolursa Play Console'dan sıfırlatılır.
+      Sonucu: Play'den inen sürümü Google'ın anahtarı imzalar, elden kurulan
+      APK'yı bu anahtar. İkisi birbirini güncelleyemez; kaldır-yükle gerekir ve
+      yedekleme kapalı olduğundan görev kayıtları silinir. **Tatbikat
+      telefonlarına sürümü Play dahili test kanalından dağıtın**, elden APK
+      kurmayın.
 - [ ] iOS: Xcode 26 / iOS 26 SDK ile derleme (28 Nisan 2026'dan beri zorunlu).
       Windows'tan **Codemagic** ile yapılabilir: kişisel hesapta ayda 500
       ücretsiz macOS dakikası, App Store Connect API anahtarıyla otomatik imza

@@ -1,0 +1,37 @@
+name: kunye
+description: "Künye: arama kurtarma personel takibi. Anakamp, enkaz giriş-çıkış, tahliye sayımı; altyapı gerektirmez."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.1
+
+# Her bağımlılık bir işe karşılık gelir; sunucu, analitik ya da çökme raporu SDK'sı yok
+# (mağazada "veri toplanmıyor" beyanı buna dayanır).
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  path_provider: ^2.1.6 # olay kaydının yeri
+  qr_flutter: ^4.1.0 # katılım ve eşitleme QR'ı gösterme
+  mobile_scanner: ^7.5.0 # QR okuma (Android ML Kit, iOS Vision)
+  share_plus: ^13.3.1 # eşitleme dosyası ve CSV raporu paylaşma
+  file_picker: ^13.3.2 # eşitleme dosyasını içeri alma
+  cryptography: ^2.9.0 # eşitleme paketleri için AES-256-GCM (saf Dart)
+  wakelock_plus: ^1.7.0 # enkaz ekranı ve QR gösterirken ekran açık
+  # Telefon alarmı: altyapısız Bluetooth mesh (Salih'in paketi; GEA Mesh ile aynı).
+  # CI (Codemagic) için paket değişiklikleri git'e/pub.dev'e gönderilmeli.
+  flutter_mesh_network:
+    path: ../flutter_mesh_network
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  path_provider_platform_interface: ^2.1.3
+  flutter_blue_plus_platform_interface: ^9.0.4 # testlerde gerçek telefondaki gibi Bluetooth
+
+flutter:
+  uses-material-design: true

@@ -98,10 +98,21 @@ Apple'ın yönlendirmesini izleyin.
       ücretsiz macOS dakikası, App Store Connect API anahtarıyla otomatik imza
       ve TestFlight yüklemesi. Depo herkese açıksa GitHub Actions macOS
       runner'ı da ücretsiz.
-- [ ] iOS `PrivacyInfo.xcprivacy`: Runner hedefine ekleyin (Xcode'da ya da
-      Codemagic adımında). İçeriği: `NSPrivacyTracking=false`, toplanan veri
-      yok, gerekçe gerektiren API olarak dosya zaman damgası (`C617.1`). Her
-      yüklemeden sonra ITMS-91053 e-postası gelip gelmediğine bakın.
+- [x] iOS `PrivacyInfo.xcprivacy` (2 Ara 2026): `ios/Runner/PrivacyInfo.xcprivacy`
+      Runner hedefinin kaynaklarına eklendi (`project.pbxproj`). İçeriği:
+      `NSPrivacyTracking=false`, toplanan veri yok, gerekçe gerektiren API olarak
+      dosya zaman damgası (`C617.1`). İlk Codemagic derlemesinde dosyanın
+      paketlendiğini doğrulayın; her yüklemeden sonra ITMS-91053 e-postası gelip
+      gelmediğine bakın.
+- [x] **Uygulama simgesi** (2 Ara 2026; önceden Flutter'ın varsayılan logosuydu):
+      turuncu zeminde zincirli künye. Tek çizimden `flutter test
+      tool/app_icon_test.dart` ile üretilir: Android uyarlanabilir + temalı
+      (monochrome) simge, iOS AppIcon seti (alfasız), Play 512 simgesi ve
+      1024x500 tanıtım görseli (`docs/store/`). Pixel başlatıcısında görüldü.
+- [ ] Mağaza ekran görüntüleri: Play en az 2 telefon görüntüsü (en-boy oranı en
+      fazla 2:1; 1080x2400 olmaz, 1080x1920 olur), App Store 6,9" (1320x2868) ya
+      da 6,5" (1284x2778) iPhone görüntüsü. "Tatbikat: örnek görevle dene" ile
+      pano, enkaz, TAHLİYE sayımı ve alarm ekranı çekilebilir.
 - [ ] Yaş derecelendirme anketini doldurun (App Store Connect).
 - [ ] AB'ye açılırsanız DSA "non-trader" beyanı verin. Yalnızca Türkiye
       seçilirse gerekmez.
@@ -148,3 +159,14 @@ Apple'ın yönlendirmesini izleyin.
       sonra kilidin geri gelmesi, kaydırıp kapatınca uyarı, geri tuşunda alarm
       ağının yaşaması (önceden ölüyordu), arka planda Bluetooth kapatıp açınca
       bildirimin düzelmesi, güncelleme/yeniden başlatma/süreç ölümünde uyarı.
+      **2 Ara:** Rahatsız Etme (öncelikli mod, alarmlara izin varsayılan) açıkken
+      kilitli telefonda alarm ekranı açıldı, siren `USAGE_ALARM` ile çaldı
+      (`dumpsys audio`: started, mutedState none), "ALDIM" ile sustu. Rahatsız
+      Etme'nin "tam sessizlik" seçeneği alarmları da susturur (Android kuralı);
+      ekip duyurusunda söyleyin.
+- [x] Android 15+ kenardan kenara çizim (hedef 35+ zorunlu): ayrı sayfalarda
+      liste sonu ve QR okutma düğmeleri sistem gezinme çubuğunun altında
+      kalıyordu (Samsung'da varsayılan üç düğme, 48 dp); `clearNav` ile düzeltildi,
+      testi var. Büyük yazı (×1,3 ve ×2,0): sayaç kutuları, Kayıt arama satırı ve
+      alarm gönderme sayfası taşıyordu (büyük yazıda "GÖNDER" düğmesi ekrandan
+      çıkıyordu); düzeltildi, testi var.

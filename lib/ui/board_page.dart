@@ -199,7 +199,7 @@ class _BoardPageState extends State<BoardPage> {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      padding: clearNav(context, const EdgeInsets.fromLTRB(12, 12, 12, 24)),
       children: [
         Text(a.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
         const SizedBox(height: 8),
@@ -333,7 +333,7 @@ class _BoardPageState extends State<BoardPage> {
                   : [CardAction('KAMPA\nGİRDİ', Palette.camp, () => _to([m.id], campId, Zone.none))],
         );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      padding: clearNav(context, const EdgeInsets.fromLTRB(12, 12, 12, 24)),
       children: [
         const Text('Anakamp (Operasyon Üssü)',
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
@@ -492,7 +492,7 @@ class OverviewView extends StatelessWidget {
     final conflicted = {for (final c in s.conflicts) c.person}.length;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      padding: clearNav(context, const EdgeInsets.fromLTRB(12, 12, 12, 24)),
       children: [
         ...header,
         Wrap(spacing: 8, runSpacing: 8, children: [

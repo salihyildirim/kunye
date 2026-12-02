@@ -128,7 +128,7 @@ class _RollCallPageState extends State<RollCallPage> {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(12),
+                  padding: clearNav(context, const EdgeInsets.all(12)),
                   children: [
                     if (!mine && rc.open)
                       Notice(

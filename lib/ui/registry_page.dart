@@ -227,7 +227,7 @@ class _RegistryPageState extends State<RegistryPage> {
                       ),
                     )
                   : ListView(
-                      padding: const EdgeInsets.only(bottom: 96),
+                      padding: clearNav(context, const EdgeInsets.only(bottom: 96)),
                       children: [
                         for (final m in list)
                           ListTile(

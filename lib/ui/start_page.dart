@@ -39,7 +39,7 @@ class StartPage extends StatelessWidget {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: clearNav(context, const EdgeInsets.all(16)),
             children: [
               Text('${app.device.user} · ${app.device.role.label}',
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),

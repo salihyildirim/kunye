@@ -447,33 +447,36 @@ class _AlarmSheetState extends State<_AlarmSheet> {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Telefon alarmı · ${s.areas[widget.site]?.code ?? ''}',
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 8),
-            const Notice(
-              'Korna sinyalinin yerine GEÇMEZ. Bluetooth enkaz içinde birkaç metreye düşer; '
-              'telefonu kapalı, sessiz ya da uzak olana ulaşmaz.',
-              color: Palette.warn,
-            ),
-            Row(children: [
-              Icon(running ? Icons.bluetooth_connected : Icons.bluetooth_disabled,
-                  color: running ? Palette.ok : Palette.danger),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(running
-                    ? 'Durum: ${app.alarm.status} · menzilde ${app.alarm.nearbyCount} telefon'
-                    : 'Durum: ${app.alarm.status}'),
-              ),
-            ]),
-            Row(children: [
-              TextButton(
-                onPressed: () => setState(() => _to = {for (final m in inside) m.id}),
-                child: Text('İçerideki herkes (${inside.length})'),
-              ),
-              TextButton(onPressed: () => setState(to.clear), child: const Text('Hiçbiri')),
-            ]),
+            // Başlık ve uyarılar listeyle birlikte kayar: büyük yazıda sabit
+            // başlık "GÖNDER" düğmesini ekrandan itiyordu. Deneme anahtarı ve
+            // gönder düğmesi her yazı boyunda altta, görünür kalır.
             Expanded(
               child: ListView(children: [
+                Text('Telefon alarmı · ${s.areas[widget.site]?.code ?? ''}',
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 8),
+                const Notice(
+                  'Korna sinyalinin yerine GEÇMEZ. Bluetooth enkaz içinde birkaç metreye düşer; '
+                  'telefonu kapalı, sessiz ya da uzak olana ulaşmaz.',
+                  color: Palette.warn,
+                ),
+                Row(children: [
+                  Icon(running ? Icons.bluetooth_connected : Icons.bluetooth_disabled,
+                      color: running ? Palette.ok : Palette.danger),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(running
+                        ? 'Durum: ${app.alarm.status} · menzilde ${app.alarm.nearbyCount} telefon'
+                        : 'Durum: ${app.alarm.status}'),
+                  ),
+                ]),
+                Wrap(children: [
+                  TextButton(
+                    onPressed: () => setState(() => _to = {for (final m in inside) m.id}),
+                    child: Text('İçerideki herkes (${inside.length})'),
+                  ),
+                  TextButton(onPressed: () => setState(to.clear), child: const Text('Hiçbiri')),
+                ]),
                 for (final m in people)
                   CheckboxListTile(
                     value: to.contains(m.id),

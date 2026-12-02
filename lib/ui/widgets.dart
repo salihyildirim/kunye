@@ -12,6 +12,14 @@ import '../core/fold.dart';
 import '../core/model.dart';
 import 'theme.dart';
 
+/// Kaydırılan listenin ya da alta yaslı kutunun iç boşluğu, sistem gezinme
+/// çubuğu payıyla. Android 15+ uygulamayı ekranın en altına kadar çizer;
+/// çubuk (Samsung'da varsayılan üç düğme, 48 dp) son satırı ya da alttaki
+/// düğmeyi örtmesin. Alt sekme çubuğu olan sayfada Scaffold bu payı 0 yapar;
+/// Android 14 ve öncesinde de 0'dır.
+EdgeInsets clearNav(BuildContext context, EdgeInsets p) =>
+    p.copyWith(bottom: p.bottom + MediaQuery.paddingOf(context).bottom);
+
 /// Süre sayaçları için belirli aralıkla yeniden çizer.
 class Tick extends StatefulWidget {
   const Tick({super.key, required this.builder, this.every = const Duration(seconds: 15)});
@@ -653,8 +661,11 @@ class CountTile extends StatelessWidget {
           Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) Icon(icon, size: 18, color: color),
             if (icon != null) const SizedBox(width: 4),
-            Text(label,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color)),
+            // Büyük yazıda dar kutuya sığmazsa alt satıra geçer (taşmaz).
+            Flexible(
+              child: Text(label,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color)),
+            ),
           ]),
           Text('$value',
               style: TextStyle(fontSize: 34, height: 1.1, fontWeight: FontWeight.w900, color: color)),

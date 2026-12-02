@@ -44,7 +44,7 @@ class PersonPage extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: Text(m.name)),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: clearNav(context, const EdgeInsets.all(16)),
             children: [
               Row(children: [
                 SpecBadge(m.spec, size: 64),

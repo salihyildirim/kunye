@@ -10,6 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kunye/core/app_state.dart';
 import 'package:kunye/core/model.dart';
 import 'package:kunye/main.dart';
+import 'package:kunye/ui/log_page.dart';
+import 'package:kunye/ui/person_page.dart';
+import 'package:kunye/ui/registry_page.dart';
 import 'package:kunye/ui/scope.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
@@ -225,5 +228,91 @@ void main() {
     await t.tap(find.text('ALDIM · SUSTUR'));
     await settle(t);
     expect(find.text('DENEME ALARMI'), findsNothing);
+  });
+
+  // Büyük yazı (erişilebilirlik): taşan satır Flutter'da hata olarak raporlanır
+  // ve testi düşürür. 1,3 Samsung'un "büyük" ayarı; 2,0 Android'in en büyüğü
+  // (cihazda büyük başlıklar daha az büyür, burada doğrusal: daha sert).
+  for (final scale in [1.3, 2.0]) {
+    testWidgets('büyük yazı ×$scale: yönetim panosu ve sekmeler taşmaz', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await boot(t, Role.yonetim);
+      for (final tab in ['Kayıt', 'Eşitle', 'Ayarlar', 'Pano']) {
+        await t.tap(find.text(tab));
+        await settle(t, rounds: 6);
+      }
+    });
+
+    testWidgets('büyük yazı ×$scale: enkaz panosu, alarm, tahliye, alarm ekranı taşmaz',
+        (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await boot(t, Role.enkaz, site: 'a1');
+      await t.tap(await reveal(t, find.text('Alarm')));
+      await settle(t, rounds: 6);
+      expect(find.textContaining('Telefon alarmı ·'), findsOneWidget);
+      final screen = t.view.physicalSize.height / t.view.devicePixelRatio;
+      expect(t.getRect(find.textContaining('ALARMI GÖNDER')).bottom, lessThanOrEqualTo(screen),
+          reason: 'GÖNDER düğmesi her yazı boyunda ekranda');
+      t.state<NavigatorState>(find.byType(Navigator).first).pop(); // alt sayfayı kapat
+      await settle(t, rounds: 10);
+
+      await t.drag(find.byType(Scrollable).first, const Offset(0, 5000)); // panonun başına
+      await t.pump();
+      final g = await t.startGesture(t.getCenter(await reveal(t, find.text('TAHLİYE'))));
+      for (var i = 0; i < 18; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await g.up();
+      await until(t, () => find.text('HESAPTA OLMAYAN').evaluate().isNotEmpty);
+
+      await t.runAsync(app.alarm.selfTest);
+      await t.pump();
+      expect(find.text('ALDIM · SUSTUR'), findsOneWidget);
+      await t.tap(find.text('ALDIM · SUSTUR'));
+      await settle(t);
+    });
+  }
+
+  testWidgets('Android 15+ kenardan kenara: gezinme çubuğu ayrı sayfalarda listenin sonunu örtmez',
+      (t) async {
+    await boot(t, Role.yonetim);
+    const bar = 48.0; // Samsung'da varsayılan üç düğmeli gezinme çubuğu
+    t.view
+      ..padding = const FakeViewPadding(bottom: bar * 2.625)
+      ..viewPadding = const FakeViewPadding(bottom: bar * 2.625);
+    await t.pump();
+    // Alttaki sayfa da ağaçta kalır: listeyi o sayfanın içinde ara.
+    double listBottom(Finder page) => t
+        .widget<ListView>(find
+            .descendant(
+              of: page,
+              matching: find.byWidgetPredicate(
+                  (w) => w is ListView && w.scrollDirection == Axis.vertical),
+            )
+            .first)
+        .padding!
+        .resolve(TextDirection.ltr)
+        .bottom;
+
+    // Alt sekme çubuğu olan ana ekranda payı Scaffold zaten verir: eklenmez.
+    expect(listBottom(find.byType(Scaffold).first), 24);
+
+    // Personel listesi boşsa liste yerine "Liste boş." çıkar: kadroyla doldur.
+    await t.runAsync(() => app.saveRegistry(app.store!.snap.members.values.toList()));
+    final pages = <String, (Widget, double)>{
+      'geçmişe dön': (TimeTravelPage(at: app.store!.now), 24),
+      'kişi': (PersonPage(id: app.store!.snap.inside('a1').first.id), 16),
+      'personel listesi': (const RegistryPage(), 96),
+    };
+    for (final MapEntry(key: name, value: (page, own)) in pages.entries) {
+      final nav = t.state<NavigatorState>(find.byType(Navigator).first);
+      nav.push(MaterialPageRoute<void>(builder: (_) => page)).ignore();
+      await settle(t, rounds: 10);
+      expect(listBottom(find.byWidget(page)), own + bar, reason: name);
+      nav.pop();
+      await settle(t, rounds: 10);
+    }
   });
 }

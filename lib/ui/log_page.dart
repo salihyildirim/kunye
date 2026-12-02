@@ -55,27 +55,31 @@ class _LogPageState extends State<LogPage> {
           s.areas[transitId]!,
           s.areas[otherId]!,
         ];
+        final search = TextField(
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search),
+            hintText: 'İsim ya da olay ara',
+            isDense: true,
+          ),
+          onChanged: (v) => setState(() => _q = v),
+        );
+        final travel = FilledButton.tonalIcon(
+          onPressed: () => _timeTravel(context),
+          icon: const Icon(Icons.history),
+          label: const Text('Geçmişe dön'),
+        );
+        // Büyük yazıda (erişilebilirlik) ikisi yan yana sığmaz: alt alta dizilir.
+        final big = MediaQuery.textScalerOf(context).scale(14) / 14 > 1.5;
         return Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-            child: Row(children: [
-              Expanded(
-                child: TextField(
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'İsim ya da olay ara',
-                    isDense: true,
-                  ),
-                  onChanged: (v) => setState(() => _q = v),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.tonalIcon(
-                onPressed: () => _timeTravel(context),
-                icon: const Icon(Icons.history),
-                label: const Text('Geçmişe dön'),
-              ),
-            ]),
+            child: big
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    search,
+                    const SizedBox(height: 8),
+                    travel,
+                  ])
+                : Row(children: [Expanded(child: search), const SizedBox(width: 8), travel]),
           ),
           SizedBox(
             height: 56,

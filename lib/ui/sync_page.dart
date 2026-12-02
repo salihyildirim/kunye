@@ -646,7 +646,7 @@ class _QrScanPageState extends State<QrScanPage> {
             child: Container(
               width: double.infinity,
               color: Colors.black.withValues(alpha: 0.7),
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+              padding: clearNav(context, const EdgeInsets.fromLTRB(16, 14, 16, 28)),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 LinearProgressIndicator(
                   value: total == 0 ? null : _col.received / total,

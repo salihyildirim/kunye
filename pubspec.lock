@@ -265,7 +265,7 @@ packages:
       path: "../flutter_mesh_network"
       relative: true
     source: path
-    version: "0.2.0"
+    version: "0.2.0-beta.1"
   flutter_test:
     dependency: "direct dev"
     description: flutter

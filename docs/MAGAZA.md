@@ -47,9 +47,16 @@ Sıra önemli: en uzun bekleme D-U-N-S'te.
 - [ ] Analitik ya da çökme raporu SDK'sı **eklemeyin**; eklenirse beyanlar
       geçersiz kalır.
 - [ ] Bluetooth: Play "Data safety"de yakındaki ekip telefonlarıyla iletişim
-      için kullanıldığını, konum türetilmediğini yazın (`BLUETOOTH_SCAN` izni
-      `neverForLocation` bayrağıyla bildirilir; Android 12+'da konum izni
-      istenmez).
+      için kullanıldığını, GPS ya da harita konumu hesaplanmadığını yazın
+      (`BLUETOOTH_SCAN` izni `neverForLocation` bayrağıyla bildirilir; Android
+      12+'da konum izni istenmez).
+- [x] **`neverForLocation` kararı (3 Ara 2026):** "Bul" ekranı aranan telefonun
+      anlık sinyal gücünü gösterir; yönü ve yakınlığı insan yorumlar. Uygulama
+      tarama sonuçlarından konum (koordinat, harita, oda) hesaplamaz, sinyali
+      kaydetmez. Bu yüzden bayrak kalır. Google bunu konum türetme sayarsa
+      seçenek: bayrağı kaldırıp Android 12+'da da konum izni istemek (daha fazla
+      izin, daha fazla kullanıcı sürtünmesi); o durumda gizlilik sayfası ve Data
+      safety de güncellenmeli.
 - [ ] Yedekleme dışlaması koddadır: Android'de `allowBackup=false` ve
       `data_extraction_rules.xml`, iOS'ta `AppDelegate.swift` içindeki
       `isExcludedFromBackup`.
@@ -160,10 +167,11 @@ hukuki bir inceleme muaf derse `<false/>`. Anahtar yokken her derleme TestFlight
 - [ ] `flutter_mesh_network` şu an yol bağımlılığı (`../flutter_mesh_network`).
       Codemagic/GitHub Actions'ta derlenmesi için paketin 0.2.0 sürümü pub.dev'e
       (ya da git deposuna) gönderilip `pubspec.yaml`'da `^0.2.0` yapılmalı.
-- [ ] App Store inceleme notu `MAGAZA_METIN.md`'de (arka plan modlarının tek
-      telefonda nasıl görüleceği dahil). Apple arka plan Bluetooth/ses için kısa
-      bir video isteyebilir: iki telefonla çekin (biri gönderir, kilitli iPhone
-      alarmı bildirim + sirenle alır).
+- [ ] App Store inceleme notu `MAGAZA_METIN.md`'de. Arka plan modları (Bluetooth,
+      ses) tek telefonda gösterilemez: Bluetooth'ta onu uyandıracak eş yoktur.
+      İki telefonla kısa bir video çekip nota ekleyin (A alarm gönderir; kilitli
+      iPhone B kilit ekranında bildirim gösterir ve siren çalar). Tek telefonda
+      siren "Bu telefonda dene" ile görülür.
 - [x] **Künye'ye özgü Bluetooth servis kimliği** (3 Ara 2026): paketin
       varsayılanı herkesin kullandığı Nordic UART kimliğiydi; yakındaki seri port
       cihazları "eş" sanılıp alarm çerçevesi yazılıyordu. Eski sürümlerle

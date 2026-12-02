@@ -65,13 +65,17 @@ class RollCall {
 
 /// Gönderilmiş bir telefon alarmı ve gelen yanıtlar.
 class AlarmInfo {
-  AlarmInfo(this.id, this.area, this.to, this.test, this.ev);
+  AlarmInfo(this.id, this.area, this.to, this.test, this.ev, {this.find = false});
 
   final String id;
   final String area;
   final List<String> to;
   final bool test;
   final Ev ev;
+
+  /// Bulma sinyali ("Bul" ekranı): kişiyi bulmak için çalar, tahliye demez;
+  /// yanıtı tahliye sayımında "aldı" sayılmaz.
+  final bool find;
 
   /// kişi → en iyi yanıt (ALDI > çalıyor > ses çıkmadı) ve onun olayı.
   final acks = <String, (AckState, Ev)>{};
@@ -170,7 +174,8 @@ class Snapshot {
       case K.alarm:
         final id = d['id'] as String;
         alarms[id] = AlarmInfo(
-            id, d['a'] as String, (d['p'] as List).cast<String>().toList(), d['t'] == true, e);
+            id, d['a'] as String, (d['p'] as List).cast<String>().toList(), d['t'] == true, e,
+            find: d['f'] == true);
       case K.alarmAck:
         final p = d['p'] as String;
         final st = AckState.values.byName(d['st'] as String);
@@ -192,10 +197,12 @@ class Snapshot {
   /// [area]'da [since] (sıra saati) ve sonrasında her kişiye giden EN SON alarm.
   /// Biri topluca, biri tek kişiye çaldırıldıysa her kişi kendi alarmıyla okunur:
   /// tek kişilik alarm ötekilerin "aldım" yanıtını gölgelemez.
+  /// Bulma sinyalleri sayılmaz: "SİZİ ARIYORLAR"a basılan ALDIM, tahliye
+  /// emrini aldığı anlamına gelmez.
   Map<String, AlarmInfo> alarmByPerson(String area, {Ev? since}) {
     final out = <String, AlarmInfo>{};
     for (final a in alarms.values) {
-      if (a.area != area || (since != null && a.ev.compareTo(since) < 0)) continue;
+      if (a.find || a.area != area || (since != null && a.ev.compareTo(since) < 0)) continue;
       for (final p in a.to) {
         final had = out[p];
         if (had == null || a.ev.compareTo(had.ev) > 0) out[p] = a;

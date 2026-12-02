@@ -335,7 +335,15 @@ void main() {
       expect(s(listening: true, ble: starting), contains('başlatılıyor'));
       expect(s(listening: true, ble: advFail), contains('ULAŞMAZ'));
       expect(s(listening: false, ble: advFail), contains('yanıtlar gelmeyebilir'));
-      expect(s(listening: false, ble: scanFail), contains('GÖNDERİLEMEZ'));
+      expect(s(listening: false, ble: scanFail), contains('yalnızca bağlı telefonlara gider'));
+      expect(AlarmService.describe(running: true, listening: true, sending: true, ble: scanFail),
+          contains('yalnızca bağlı telefonlara gider'),
+          reason: 'görevli cihazı kendi görevine de kayıtlıysa gönderme sorunu da söylenir');
+      const unsupported = BleStatus(
+          discoverable: false, discovering: true, advertiseFailed: true, advertiseUnsupported: true);
+      expect(s(listening: true, ble: unsupported), contains('başka bir telefon kullanın'),
+          reason: 'yeniden denemek işe yaramaz: "yeniden deneniyor" yalan olur');
+      expect(s(listening: true, ble: unsupported), isNot(contains('yeniden deneniyor')));
       expect(s(listening: true, ble: scanFail), contains('yanıt gitmeyebilir'));
       expect(s(listening: true, ble: noLocation), contains('Konumu açın'));
       expect(s(listening: true, ble: ok, running: false), contains('Bluetooth kapalı'));
@@ -347,6 +355,9 @@ void main() {
       expect(h(listening: true, ble: scanFail), isTrue, reason: 'dinleyen için asıl olan bulunabilmek');
       expect(h(listening: false, ble: scanFail), isFalse, reason: 'gönderen bulamazsa gönderemez');
       expect(h(listening: false, ble: advFail), isTrue);
+      expect(
+          AlarmService.isHealthy(running: true, listening: true, sending: true, ble: scanFail), isFalse,
+          reason: 'dinleyen görevli cihazı: bulamazsa alarm gönderemez');
     });
 
     test('bu telefonda deneme: yanıt gönderilmez, ekran DENEME der', () async {
@@ -555,15 +566,21 @@ void main() {
       await until(() => listener.ringing?.id == 'oncelik');
       await listener.silence();
       await until(() => acked('oncelik', AckState.seen));
+      await sender.send(off('oncelik'));
       final fromSender = senderRadio.sent.where((m) => m.hopCount == 0).toList();
       final fromListener = listenerRadio.sent.where((m) => m.hopCount == 0).toList();
       Future<AlarmKind?> kindOf(MeshMessage m, AlarmKeys k) async =>
           (await AlarmWire.decode(m.payload, k))?.kind;
+      final senderKinds = <AlarmKind?>{};
       for (final m in fromSender) {
         final kind = await kindOf(m, officer);
-        if (kind == AlarmKind.alarm) expect(m.priority, MessagePriority.critical);
+        senderKinds.add(kind);
+        if (kind == AlarmKind.alarm || kind == AlarmKind.off) {
+          expect(m.priority, MessagePriority.critical, reason: '$kind en önde gitmeli');
+        }
         if (kind == AlarmKind.here) expect([m.priority, m.maxHops], [MessagePriority.low, 2]);
       }
+      expect(senderKinds, containsAll([AlarmKind.alarm, AlarmKind.off]));
       final kinds = <AlarmKind?>{};
       for (final m in fromListener) {
         final kind = await kindOf(m, phone);
@@ -598,27 +615,29 @@ void main() {
     final services = <AlarmService>[];
     var now = t0;
 
-    /// Uygulama ve mesh saati birlikte ilerler (gerçek telefondaki gibi).
-    AlarmService make() {
+    /// Uygulama ve mesh AYNI saati kullanır (gerçek telefondaki gibi);
+    /// [behind]: bu telefonun saati o kadar geride.
+    AlarmService make({Duration behind = Duration.zero}) {
+      DateTime clock() => DateTime.fromMillisecondsSinceEpoch(now).subtract(behind);
       final s = AlarmService(
-        mesh: air.meshAt(() => Duration(milliseconds: now - t0)),
+        mesh: air.meshWith(clock),
         seenFile: File('${dir.path}/seen${services.length}.json'),
-        clock: () => DateTime.fromMillisecondsSinceEpoch(now),
+        clock: clock,
       );
       services.add(s);
       return s;
     }
 
-    Future<(AlarmService, FakeRadio)> officerUp() async {
+    Future<(AlarmService, FakeRadio)> officerUp({String? me}) async {
       final o = make();
-      await o.configure(keys: officer);
+      await o.configure(keys: officer, me: me);
       final r = air.radios.last;
       await until(() => o.canSend, what: 'görevli hazır');
       return (o, r);
     }
 
-    Future<(AlarmService, FakeRadio)> phoneUp(String me) async {
-      final p = make();
+    Future<(AlarmService, FakeRadio)> phoneUp(String me, {Duration behind = Duration.zero}) async {
+      final p = make(behind: behind);
       await p.configure(keys: phone, me: me);
       final r = air.radios.last;
       await until(() => p.running, what: '$me dinliyor');
@@ -652,17 +671,55 @@ void main() {
       expect(o.reach('m9').state, Reach.unknown, reason: 'm9 hiç duyulmadı');
     });
 
-    test('bir süredir görülmeyen telefon "duyulmuyor"; yeniden görülünce "menzilde"', () async {
+    test('bir süredir görülmeyen telefon önce "duyuldu, görülmüyor", sonra "duyulmuyor"; '
+        'yeniden görülünce "menzilde"', () async {
       final (o, oR) = await officerUp();
       final (_, r1) = await phoneUp('m1');
       await until(() => o.reach('m1').state == Reach.near);
 
       advance(const Duration(minutes: 2)); // tarama 2 dk boyunca m1'i görmedi
-      expect(o.reach('m1').state, Reach.lost);
+      expect(o.reach('m1').state, Reach.heard, reason: 'az önce doğrudan duyuldu: "kayıp" değil');
       expect(o.reach('m1').age, const Duration(minutes: 2));
+      advance(reachHeardWithin);
+      expect(o.reach('m1').state, Reach.lost);
 
       air.join(oR, r1); // yeniden görüldü (yayın)
       await until(() => o.reach('m1').state == Reach.near, what: 'yeniden görülünce menzilde');
+    });
+
+    test('bağlantı ile görülme eski sinyali "şimdi" göstermez', () async {
+      final (o, oR) = await officerUp();
+      final (_, r1) = await phoneUp('m1');
+      await until(() => o.reach('m1').state == Reach.near);
+      r1.rssi = -55;
+      air.join(oR, r1); // yayını ölçüldü
+      await until(() => o.reach('m1').rssi == -55, what: 'ölçülen sinyal');
+      advance(const Duration(minutes: 2));
+      oR.sightWithoutSignal(r1); // yalnız bağlantı: telefon orada ama sinyal ölçülmedi
+      await until(() => o.reach('m1').state == Reach.near, what: 'bağlantı varlık kanıtıdır');
+      expect(o.reach('m1').rssi, isNull, reason: '2 dk önceki sinyal şimdiki gibi yazılmasın');
+    });
+
+    test('saati geride telefon aktarmayla duyulunca "kayıp" görünmez', () async {
+      final (o, oR) = await officerUp();
+      await phoneUp('m1');
+      final (p2, r2) = await phoneUp('m2', behind: const Duration(minutes: 10));
+      await until(() => o.reach('m2').state == Reach.near);
+
+      air.cut(oR, r2); // m2 derine indi: yalnız m1'i duyuyor
+      advance(const Duration(minutes: 2));
+      await p2.announce();
+      await until(() => o.reach('m2').state == Reach.relay,
+          what: 'gönderme anı m2\'nin saatiyle değil, kalan ömürden bulunmalı');
+      expect(o.reach('m2').age! < const Duration(minutes: 1), isTrue);
+    });
+
+    test('kendi görevine de kayıtlı görevli cihazı açılınca sorar: dinleyenleri hemen öğrenir',
+        () async {
+      await phoneUp('m1');
+      advance(const Duration(minutes: 11)); // m1'in ilk "buradayım"ı mesh'te çoktan süresi doldu
+      final (o, _) = await officerUp(me: 'm0');
+      await until(() => o.reach('m1').state == Reach.near, what: '"kim dinliyor?" yanıtlanmalı');
     });
 
     test('görevliyi doğrudan duymayan telefon aktarmayla duyulur; görülünce "menzilde"', () async {
@@ -814,6 +871,20 @@ void main() {
       expect(describe(s, Ev('a:6', 8, 'x', K.alarmOff, {'id': 'x1', 'a': 's1'})),
           contains('SUSTURULDU'));
       expect(AckState.values.first, AckState.clock, reason: 'en düşük dereceli yanıt');
+    });
+
+    test('bulma sinyalinin "ALDIM"ı tahliye alarmının yanıtı sayılmaz', () {
+      final s = Snapshot.fold([
+        ev('a:1', 1, K.member, const Member(id: 'm1', name: 'Ahmet Yılmaz').toJson()),
+        ev('a:2', 2, K.area, {'id': 's1', 'n': 'A-1'}),
+        ev('a:3', 5, K.alarm, {'id': 'tahliye', 'a': 's1', 'p': ['m1']}), // yanıt gelmedi
+        ev('a:4', 6, K.alarm, {'id': 'bul', 'a': 's1', 'p': ['m1'], 't': true, 'f': true}),
+        ev('a:5', 7, K.alarmAck, {'id': 'bul', 'p': 'm1', 'st': 'seen'}),
+      ]);
+      expect(s.alarms['bul']!.find, isTrue);
+      final by = s.alarmByPerson('s1');
+      expect(by['m1']!.id, 'tahliye', reason: '"SİZİ ARIYORLAR"a basılan ALDIM tahliye emri değil');
+      expect(by['m1']!.acks['m1'], isNull, reason: 'm1 "Yanıtsızlara telefon alarmı"nda kalır');
     });
 
     test('gönderilemeyen alarm geri alınınca kayıtta alarm olarak görünmez', () {

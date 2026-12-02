@@ -306,6 +306,10 @@ Future<void> startRollCall(BuildContext context, String area, {required bool eva
   if (targets.isNotEmpty && app.alarm.canSend) {
     final err = await app.sendAlarm(area, targets);
     if (err != null && context.mounted) snack(context, err, color: Palette.warn, seconds: 8);
+  } else if (targets.isNotEmpty && app.alarm.sender && context.mounted) {
+    // Alarm bu cihazdan gönderilecekti ama ağ çalışmıyor: sessizce atlanmasın.
+    snack(context, 'Telefon alarmı GİTMEDİ: ${app.alarm.status}. Kornayı kullanın.',
+        color: Palette.danger, seconds: 10);
   }
   if (fresh) {
     for (var i = 0; i < 3; i++) {
@@ -507,6 +511,7 @@ class _AlarmSheetState extends State<_AlarmSheet> {
                 onPressed: () async {
                   final m = ScaffoldMessenger.of(context);
                   final real = live.where((a) => !a.test).length;
+                  final finds = live.where((a) => a.find).toList();
                   if (real > 0) {
                     // Gerçek alarmı tek dokunuşla susturmak ölümcül olabilir.
                     final yes = await confirm(
@@ -515,6 +520,17 @@ class _AlarmSheetState extends State<_AlarmSheet> {
                       body: '${live.length == 1 ? 'Son alarm' : '${live.length} alarmın $real tanesi'} '
                           'deneme değil (son: ${hm(live.last.ev.w)}). Susturursanız telefonlar '
                           '"aldım" demeden susar; sayım listesi buna göre okunmalı.',
+                      yes: 'Sustur',
+                      color: Palette.danger,
+                    );
+                    if (yes != true || !context.mounted) return;
+                  } else if (finds.isNotEmpty) {
+                    // Arama ekibi kişiyi telefonun sesinden buluyor olabilir.
+                    final yes = await confirm(
+                      context,
+                      title: 'Bulma sinyali susturulsun mu?',
+                      body: 'Arama ekibi telefonu sesinden buluyor olabilir (gönderildi: '
+                          '${hm(finds.last.ev.w)}). Susturursanız kişinin telefonu susar.',
                       yes: 'Sustur',
                       color: Palette.danger,
                     );
@@ -529,8 +545,8 @@ class _AlarmSheetState extends State<_AlarmSheet> {
                 },
                 icon: const Icon(Icons.notifications_off_outlined),
                 label: Text(live.length == 1
-                    ? 'Son ${live.single.test ? 'DENEME alarmını' : 'alarmı'} uzaktan sustur '
-                        '(${hm(live.single.ev.w)})'
+                    ? 'Son ${live.single.find ? 'bulma sinyalini' : live.single.test ? 'DENEME alarmını' : 'alarmı'} '
+                        'uzaktan sustur (${hm(live.single.ev.w)})'
                     : 'Çalan alarmları uzaktan sustur (${live.length} alarm)'),
               ),
             SafeArea(

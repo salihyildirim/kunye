@@ -32,6 +32,10 @@ enum Reach {
   /// Telefon bir süredir duyulmuyor: alarm ulaşmayabilir.
   lost,
 
+  /// Telefon bir süre önce doğrudan duyuldu, o zamandan beri görülmüyor:
+  /// menzilden çıkmış ya da kapanmış olabilir.
+  heard,
+
   /// Telefon hiç duyulmadı: alarma kayıtlı değil, kapalı ya da hep menzil dışında.
   unknown,
 }
@@ -44,7 +48,7 @@ class PhoneReach {
   /// Son kanıttan bu yana geçen süre.
   final Duration? age;
 
-  /// Son doğrudan görülmedeki sinyal gücü (dBm); bilinmiyorsa null.
+  /// Taze ölçülmüş sinyal gücü (dBm); ölçülmediyse ya da eskiyse null.
   final int? rssi;
 }
 
@@ -52,9 +56,13 @@ class PhoneReach {
 /// bir pencere açar, bir pencerenin kaçırılması "menzil dışı" demek değildir.
 const reachNearWithin = Duration(seconds: 90);
 
-/// "Buradayım" 4 dk'da bir gelir; bu kadar içinde duyulan telefon aktarmayla
-/// ulaşılabilir sayılır.
-const reachHeardWithin = Duration(minutes: 6);
+/// "Buradayım" 10 dk'da bir (görevli sorunca hemen) gelir; bu kadar içinde
+/// aktarmayla duyulan telefon aktarmayla ulaşılabilir sayılır (yaşı yazılır).
+const reachHeardWithin = Duration(minutes: 12);
+
+/// "Buradayım"ın mesh ömrü. Aktarılarak gelen kopyanın gönderilme anı bundan
+/// hesaplanır, alıcının saatiyle: telefon saatleri arasındaki fark karışmaz.
+const hereTtl = Duration(minutes: 3);
 
 typedef _Heard = ({String node, DateTime at, int hops});
 
@@ -92,12 +100,19 @@ class AlarmService extends ChangeNotifier {
   int get nearbyCount => _mesh?.neighborCount ?? 0;
 
   /// Bu cihaz alarm gönderebilir mi (görev anahtarı var ve mesh çalışıyor).
-  bool get canSend => running && (_keys?.canSign ?? false) && (_mesh?.bleStatus?.discovering ?? true);
+  /// Tarama anlık aksasa da gönderilir: açık bağlantılardan gider, kalanı
+  /// kuyrukta bekler; durum yazısı sorunu ayrıca söyler (gönderimi susturmak
+  /// tahliyede telefon alarmını sessizce düşürürdü).
+  bool get canSend => running && sender;
+
+  /// Bu cihaz alarm göndermek üzere kurulu (görev anahtarı var).
+  bool get sender => _keys?.canSign ?? false;
 
   /// Bu telefonun rolü için Bluetooth'un gereken yönü çalışıyor mu: dinleyen
   /// telefon BULUNABİLMELİ (alarm ona ancak öyle gelir), gönderen telefon
   /// BULABİLMELİ. (Testlerin sahte radyosunda yön bilinmez: çalışıyor yeter.)
-  bool get healthy => isHealthy(running: running, listening: listening, ble: _mesh?.bleStatus);
+  bool get healthy =>
+      isHealthy(running: running, listening: listening, sending: sender, ble: _mesh?.bleStatus);
 
   /// Bu telefon bir ekip üyesi olarak alarm dinliyor mu (kayıt etkin görevle uyumlu).
   bool get listening => _me != null;
@@ -143,7 +158,7 @@ class AlarmService extends ChangeNotifier {
   DateTime? _hereSentAt;
 
   /// "Buradayım" sıklığı ve bir sorguya en erken yeniden yanıt.
-  static const _hereEvery = Duration(minutes: 4);
+  static const _hereEvery = Duration(minutes: 10);
   static const _hereMinGap = Duration(seconds: 30);
 
   Future<void> _lock = Future.value();
@@ -171,7 +186,8 @@ class AlarmService extends ChangeNotifier {
       // Başka görevin telefonları bu görevde bir şey söylemez.
       _heard.clear();
       _sighted.clear();
-      _sightedRaw.clear();
+      _signal.clear();
+      _nodeRaw.clear();
       _heardTag = keys?.tag;
     }
     if (keys == null) {
@@ -231,6 +247,7 @@ class AlarmService extends ChangeNotifier {
         _refreshStatus();
       }));
     _config = config;
+    if (_tracking) _applyTracking(); // "Bul" açıkken ağ yeniden kurulduysa
     _refreshStatus();
     // İlk "buradayım"/"kim dinliyor?" ağ gerçekten kurulunca gider (_refreshStatus).
     if (me != null) {
@@ -244,7 +261,9 @@ class AlarmService extends ChangeNotifier {
   /// duyan olmayan mesaj kuyrukta bekler ve taramayı boşuna açık tutar.
   Future<void> _announce({bool force = false}) async {
     final me = _me, mesh = _mesh;
-    if (me == null || mesh == null || !running) return;
+    // Yayını açılamamış telefon "buradayım" demesin: görevli onu "yakında"
+    // görür ama ona alarm ulaşmaz.
+    if (me == null || mesh == null || !running || !healthy) return;
     if (!force && mesh.neighborCount == 0) return;
     final last = _hereSentAt;
     if (last != null && _clock().difference(last) < _hereMinGap) return;
@@ -272,6 +291,7 @@ class AlarmService extends ChangeNotifier {
       return Background.off.apply();
     }
     _bgRunning = healthy;
+    _bgStatus = status;
     final mode = listening ? Background.listening : Background.sending;
     final what = listening ? 'ALINAMAZ' : 'GÖNDERİLEMEZ';
     return healthy
@@ -286,6 +306,7 @@ class AlarmService extends ChangeNotifier {
 
   /// Bildirimdeki son durum (değişince güncellenir).
   bool? _bgRunning;
+  String? _bgStatus;
 
   /// Uygulama öne gelince: arka plandayken başlatılamamış hizmet yeniden denenir.
   Future<void> resume() {
@@ -318,19 +339,25 @@ class AlarmService extends ChangeNotifier {
 
   /// Kullanıcıya ne yapacağını söyleyen durum: izin mi, kapalı mı, yok mu.
   void _refreshStatus() {
-    // Ağ (yeniden) kurulduğu an: dinleyen kendini bildirsin, görevli sorsun.
+    // Ağ (yeniden) kurulduğu an: görevli sorsun, dinleyen kendini bildirsin
+    // (görevli cihazı kendi görevine de kayıtlıysa ikisi birden).
     if (running && !_wasRunning) {
-      unawaited(_me != null ? _announce(force: true) : _askWhoListens());
+      if (sender) unawaited(_askWhoListens());
+      if (_me != null) unawaited(_announce(force: true));
     }
     _wasRunning = running;
     _setStatus(describe(
       running: running,
       listening: listening,
+      sending: sender,
       ble: _mesh?.bleStatus,
       radio: _radio,
       ios: Platform.isIOS,
     ));
-    if (_mesh != null && _bgRunning != null && _bgRunning != healthy) unawaited(_background());
+    // Kalıcı bildirim: sağlık değişince, ya da sorun sürerken sebebi değişince.
+    if (_mesh != null && _bgRunning != null && (_bgRunning != healthy || (!healthy && _bgStatus != status))) {
+      unawaited(_background());
+    }
   }
 
   /// Kullanıcıya gösterilen durum: ne çalışıyor, ne çalışmıyor, ne yapmalı.
@@ -338,6 +365,7 @@ class AlarmService extends ChangeNotifier {
   static String describe({
     required bool running,
     required bool listening,
+    bool sending = false,
     BleStatus? ble,
     RadioState? radio,
     bool ios = false,
@@ -355,14 +383,21 @@ class AlarmService extends ChangeNotifier {
     }
     return switch (ble) {
       null => 'Dinleniyor',
+      // Denemenin faydası yok: telefon bunu hiç yapamıyor.
+      BleStatus(advertiseUnsupported: true) when listening =>
+        'Bu telefon Bluetooth yayını yapamıyor: alarm bu telefona ULAŞMAZ. '
+            'Alarm için başka bir telefon kullanın.',
       BleStatus(advertiseFailed: true) when listening =>
         'Bluetooth yayını açılamadı: alarm bu telefona ULAŞMAZ (yeniden deneniyor). '
             'Düzelmezse Bluetooth\'u kapatıp açın.',
       BleStatus(discovering: false, locationOff: true) =>
         'Konum kapalı: bu telefon Bluetooth\'ta kimseyi bulamaz (Android 11 ve altı). Konumu açın.',
-      BleStatus(discovering: false) when !listening =>
-        'Bluetooth taraması başlatılamadı: alarm GÖNDERİLEMEZ. Bluetooth\'u kapatıp açın.',
+      BleStatus(discovering: false) when sending || !listening =>
+        'Bluetooth taraması başlatılamadı: alarm yalnızca bağlı telefonlara gider. '
+            'Bluetooth\'u kapatıp açın.',
       BleStatus(discovering: false) => 'Dinleniyor (Bluetooth taraması çalışmıyor: yanıt gitmeyebilir)',
+      BleStatus(advertiseUnsupported: true) =>
+        'Telefon alarmı açık (bu telefon Bluetooth yayını yapamıyor: yanıtlar gelmeyebilir)',
       BleStatus(advertiseFailed: true) =>
         'Telefon alarmı açık (Bluetooth yayını açılamadı: yanıtlar gelmeyebilir)',
       BleStatus(discoverable: false) => 'Bluetooth yayını başlatılıyor…',
@@ -372,11 +407,18 @@ class AlarmService extends ChangeNotifier {
 
   /// Rolün gerektirdiği yön çalışıyor mu (bkz. [healthy]).
   @visibleForTesting
-  static bool isHealthy({required bool running, required bool listening, BleStatus? ble}) {
+  static bool isHealthy({
+    required bool running,
+    required bool listening,
+    bool sending = false,
+    BleStatus? ble,
+  }) {
     if (!running) return false;
     if (ble == null) return true;
     // Yayın açılışta bir an onaysız: başarısız olana dek sağlıklı sayılır.
-    return listening ? !ble.advertiseFailed : ble.discovering;
+    if (listening && ble.advertiseFailed) return false;
+    if ((sending || !listening) && !ble.discovering) return false;
+    return true;
   }
 
   void _setStatus(String s) {
@@ -460,7 +502,7 @@ class AlarmService extends ChangeNotifier {
         AlarmKind.alarm || AlarmKind.off => mesh.sendCommand(wire, priority: MessagePriority.critical),
         AlarmKind.ack => mesh.sendCommand(wire, priority: MessagePriority.high),
         AlarmKind.here => mesh.sendCommand(wire,
-            priority: MessagePriority.low, maxHops: 2, ttl: const Duration(minutes: 3)),
+            priority: MessagePriority.low, maxHops: 2, ttl: hereTtl),
       };
       // Mesh kendi mesajını geri vermez: bu telefon da hedefse çalsın; kendi
       // yanıtı da (görevli cihazı aynı zamanda kayıtlıysa) kayda geçsin.
@@ -562,18 +604,29 @@ class AlarmService extends ChangeNotifier {
     }
   }
 
-  /// Telefon (mesh düğümü) → bu cihazın saatiyle son doğrudan görülmesi ve
-  /// sinyali. Mesh'in kendi damgasıyla değil, bu servisin saatiyle tutulur.
-  final _sighted = <String, ({DateTime at, int rssi})>{};
-  final _sightedRaw = <String, DateTime>{};
+  /// Telefon (mesh düğümü) → bu cihazın saatiyle son doğrudan görülmesi.
+  /// Mesh'in damgasıyla değil, bu servisin saatiyle tutulur.
+  final _sighted = <String, DateTime>{};
+
+  /// Telefon → son ÖLÇÜLEN sinyali (bu servisin saatiyle). Bağlantı ya da
+  /// kimlik üzerinden görülme sinyal ölçmez: eski değer "şimdi" sayılmasın.
+  final _signal = <String, ({DateTime at, int rssi})>{};
+
+  /// Mesh'in son bildirdiği görülme ve ölçüm damgaları: yenisi mi diye bakılır.
+  final _nodeRaw = <String, ({DateTime? seen, DateTime? measured})>{};
 
   void _onNode(MeshNode n) {
-    final s = n.lastSighted;
-    if (s == null) return;
-    final prev = _sightedRaw[n.id];
-    if (prev != null && !s.isAfter(prev)) return; // yeni bir görülme değil
-    _sightedRaw[n.id] = s;
-    _sighted[n.id] = (at: _clock(), rssi: n.signalStrength);
+    final seen = n.lastSighted, measured = n.signalAt;
+    final prev = _nodeRaw[n.id];
+    _nodeRaw[n.id] = (seen: seen, measured: measured);
+    final now = _clock();
+    final lastSeen = prev?.seen, lastMeasured = prev?.measured;
+    if (seen != null && (lastSeen == null || seen.isAfter(lastSeen))) _sighted[n.id] = now;
+    if (measured != null &&
+        n.signalStrength != 0 &&
+        (lastMeasured == null || measured.isAfter(lastMeasured))) {
+      _signal[n.id] = (at: now, rssi: n.signalStrength);
+    }
   }
 
   /// Ekip telefonu "buradayım"ı hemen yollasın (testler için).
@@ -583,12 +636,16 @@ class AlarmService extends ChangeNotifier {
   void _hearFrom(String person, MeshMessage msg) {
     final now = _clock();
     // Aktarılarak gelen kopya telefonun ŞU AN orada olduğunu söylemez (kuyrukta
-    // bekleyip geç gelmiş olabilir): gönderildiği anla (gönderen saatiyle)
-    // sayılır; o an ileride görünüyorsa geliş anıyla.
-    final at = msg.hopCount == 0 || msg.createdAt.isAfter(now) ? now : msg.createdAt;
+    // bekleyip geç gelmiş olabilir): gönderildiği anla sayılır. O an mesajın
+    // kalan ömründen, BU telefonun saatiyle bulunur (mesh kalan ömrü taşır);
+    // gönderenin saati yanlışsa da kayma olmaz.
+    final sent = msg.expiresAt.subtract(hereTtl);
+    final at = msg.hopCount == 0 || sent.isAfter(now) ? now : sent;
     final prev = _heard[person];
     if (prev != null && prev.at.isAfter(at)) return;
     _heard[person] = (node: msg.senderId, at: at, hops: msg.hopCount);
+    // Aranan kişinin telefonu (ilk kez ya da yeni kimlikle) duyuldu: ölçüm ona odaklansın.
+    if (_tracking && person == _tracked && prev?.node != msg.senderId) _applyTracking();
     notifyListeners();
   }
 
@@ -600,27 +657,43 @@ class AlarmService extends ChangeNotifier {
     final sighted = _sighted[h.node];
     // Doğrudan kanıt: telefonun kendi yayını/bağlantısı ya da aktarmasız mesajı.
     DateTime? direct = h.hops == 0 ? h.at : null;
-    if (sighted != null && (direct == null || sighted.at.isAfter(direct))) direct = sighted.at;
+    if (sighted != null && (direct == null || sighted.isAfter(direct))) direct = sighted;
     if (direct != null && now.difference(direct) <= reachNearWithin) {
-      final rssi = sighted?.rssi;
+      final signal = _signal[h.node];
+      final fresh = signal != null && now.difference(signal.at) <= reachNearWithin;
       return PhoneReach(Reach.near,
-          age: _nonNegative(now.difference(direct)), rssi: rssi == null || rssi == 0 ? null : rssi);
+          age: _nonNegative(now.difference(direct)), rssi: fresh ? signal.rssi : null);
     }
     // Aktarmayla yakın zamanda duyulduysa alarm da aynı yoldan gider.
     if (h.hops > 0 && now.difference(h.at) <= reachHeardWithin) {
       return PhoneReach(Reach.relay, age: _nonNegative(now.difference(h.at)));
     }
     final last = direct != null && direct.isAfter(h.at) ? direct : h.at;
-    return PhoneReach(Reach.lost, age: _nonNegative(now.difference(last)));
+    final age = _nonNegative(now.difference(last));
+    // Az önce doğrudan duyulan telefon "kayıp" değil: bir süredir görülmüyor.
+    return PhoneReach(age <= reachHeardWithin ? Reach.heard : Reach.lost, age: age);
   }
 
   static Duration _nonNegative(Duration d) => d.isNegative ? Duration.zero : d;
 
-  /// "Bul" ekranı açıkken Bluetooth taraması durmadan sürer (sinyal adım adım güncellenir).
-  void track(bool on) {
+  /// "Bul" ekranı açıkken Bluetooth taraması durmadan sürer (sinyal adım adım
+  /// güncellenir). [person] verilirse yalnız onun telefonunun bağlantısı
+  /// ölçülür: ötekiler her saniye uyandırılmaz.
+  void track(bool on, {String? person}) {
+    _tracking = on;
+    _tracked = on ? person : null;
+    _applyTracking();
+  }
+
+  bool _tracking = false;
+  String? _tracked;
+
+  void _applyTracking() {
     final mesh = _mesh;
     if (mesh == null) return;
-    on ? mesh.startPeerTracking() : mesh.stopPeerTracking();
+    if (!_tracking) return mesh.stopPeerTracking();
+    final p = _tracked;
+    mesh.startPeerTracking(nodeId: p == null ? null : _heard[p]?.node);
   }
 
   Future<void> _ring(AlarmMsg m) async {
@@ -656,10 +729,10 @@ class AlarmService extends ChangeNotifier {
                 : 'Enkazdan HEMEN çıkın. "ALDIM" için dokunun.',
       ).catchError((Object _) => false);
 
-  /// [person]'ın telefonunun son doğrudan görülmesi ve sinyali ("Bul" ekranı).
+  /// [person]'ın telefonunun son ölçülen sinyali ("Bul" ekranı).
   ({DateTime at, int rssi})? signalOf(String person) {
     final node = _heard[person]?.node;
-    return node == null ? null : _sighted[node];
+    return node == null ? null : _signal[node];
   }
 
   /// "ALDIM · SUSTUR": siren durur, gönderene "aldı" gider (bu çalma sırasında

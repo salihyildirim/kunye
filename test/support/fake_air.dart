@@ -18,8 +18,12 @@ class FakeAir {
   /// Saati [skew] kadar kaymış telefonun mesh kurucusu. Gerçek telefondaki
   /// gibi mesh de mesajı bu saatle damgalar ve geleni bu saatle yaşlandırır
   /// (çok eski ya da ileri tarihliyi uygulamadan önce atar).
-  MeshNetwork Function(MeshConfig) meshAt(Duration Function() skew) => (config) {
-        DateTime clock() => DateTime.now().add(skew());
+  MeshNetwork Function(MeshConfig) meshAt(Duration Function() skew) =>
+      meshWith(() => DateTime.now().add(skew()));
+
+  /// Saati [clock] olan telefonun mesh kurucusu (uygulamayla aynı saati
+  /// paylaşan testler için).
+  MeshNetwork Function(MeshConfig) meshWith(DateTime Function() clock) => (config) {
         final r = FakeRadio(this, config, clock: clock);
         radios.add(r);
         return MeshNetwork.custom(config: config, transports: [r], clock: clock);
@@ -125,8 +129,18 @@ class FakeRadio implements MeshTransport {
     }
   }
 
-  /// [other]'ın yayınını görür.
+  /// Başkalarının bu telefonun yayınında ölçtüğü sinyal (dBm); null: ölçülmez.
+  int? rssi;
+
+  /// [other]'ın yayınını görür (sinyalini ölçerek, varsa).
   void see(FakeRadio other) {
+    final id = other.userId;
+    if (id == null || !_active || _seen.isClosed) return;
+    _seen.add(PeerSighting(transport: TransportType.ble, userId: id, rssi: other.rssi));
+  }
+
+  /// [other]'ı yalnız açık bağlantıdan bilir: orada olduğu kesin, sinyali ölçülmedi.
+  void sightWithoutSignal(FakeRadio other) {
     final id = other.userId;
     if (id == null || !_active || _seen.isClosed) return;
     _seen.add(PeerSighting(transport: TransportType.ble, userId: id));

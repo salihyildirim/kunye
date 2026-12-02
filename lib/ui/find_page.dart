@@ -8,16 +8,21 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../alarm/alarm_service.dart';
+import '../core/fmt.dart';
+import '../core/fold.dart';
+import '../core/model.dart';
 import 'actions.dart';
 import 'reach.dart';
 import 'scope.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Son sinyal bundan eskiyse "sinyal yok" (takipte saniyede birkaç kez gelir).
+/// Son ölçüm bundan eskiyse sinyal "yok" sayılır (takipte saniyede birkaç kez gelir).
 const _stale = Duration(seconds: 8);
 
 /// "En güçlü" bu kadar geriye bakar: bir tur dönmek ~15 sn sürer.
@@ -43,10 +48,14 @@ class _FindPageState extends State<FindPage> {
   final _recent = <(DateTime, double)>[];
   bool _sending = false;
 
+  /// Bu ekrandan gönderilen son bulma sinyali (yanıtı burada gösterilir).
+  String? _findId;
+
   @override
   void initState() {
     super.initState();
-    app.alarm.track(true);
+    // Yalnız bu kişinin telefonu ölçülür: ötekiler her saniye uyandırılmaz.
+    app.alarm.track(true, person: widget.person);
     _timer = Timer.periodic(const Duration(milliseconds: 400), (_) => _tick());
   }
 
@@ -59,11 +68,11 @@ class _FindPageState extends State<FindPage> {
 
   void _tick() {
     final s = app.alarm.signalOf(widget.person);
-    if (s != null && s.rssi != 0 && s.at != _sampleAt) {
+    if (s != null && s.at != _sampleAt) {
       _sampleAt = s.at;
       final v = s.rssi.toDouble();
-      // Hızlı ve yavaş ortalama: farkları yaklaşıp uzaklaşmayı gösterir,
-      // tek tek ölçümlerin (±5 dB) titremesini yutar.
+      // Hızlı ve yavaş ortalama: farkları sinyalin güçlenip zayıfladığını
+      // gösterir, tek tek ölçümlerin (±5 dB) titremesini yutar.
       final f = _fast = _fast == null ? v : _fast! + 0.5 * (v - _fast!);
       _slow = _slow == null ? v : _slow! + 0.15 * (v - _slow!);
       _recent.add((s.at, f));
@@ -75,15 +84,44 @@ class _FindPageState extends State<FindPage> {
 
   Future<void> _ring() async {
     setState(() => _sending = true);
+    final reachable = switch (app.alarm.reach(widget.person).state) {
+      Reach.near || Reach.relay => true,
+      _ => false,
+    };
     final err = await app.sendAlarm(widget.area ?? '', [widget.person], find: true);
     if (!mounted) return;
+    if (err == null) {
+      final sent = app.store?.snap.alarms.values
+          .where((a) => a.find && a.to.contains(widget.person))
+          .fold<AlarmInfo?>(null, (a, b) => a == null || b.ev.compareTo(a.ev) > 0 ? b : a);
+      _findId = sent?.id;
+    }
     setState(() => _sending = false);
     snack(
       context,
-      err ?? 'Bulma sinyali gitti: ${widget.name}\'in telefonu çalacak, sesine yönelin.',
-      color: err == null ? Palette.ok : Palette.danger,
-      seconds: 6,
+      err ??
+          (reachable
+              ? 'Bulma sinyali gönderildi: telefon alınca çalar, sesine yönelin. '
+                  'Ses gelmezse sinyal gücüyle arayın.'
+              : 'Bulma sinyali gönderildi ama kişinin telefonu şu an duyulmuyor: menzile girince '
+                  'çalar. Sinyal gücüyle arayın.'),
+      color: err == null ? (reachable ? Palette.ok : Palette.warn) : Palette.danger,
+      seconds: 8,
     );
+  }
+
+  /// Bulma sinyalinin telefondan gelen yanıtı.
+  (String, Color)? _answer() {
+    final id = _findId;
+    if (id == null) return null;
+    final ack = app.store?.snap.alarms[id]?.acks[widget.person];
+    return switch (ack?.$1) {
+      AckState.seen => ('Telefon: "ALDIM" dedi ${hm(ack!.$2.w)}', Palette.ok),
+      AckState.ringing => ('Telefon: ÇALIYOR, sesine yönelin', Palette.ok),
+      AckState.failed => ('Telefon: SES ÇIKMADI. Sinyal gücüyle arayın', Palette.danger),
+      AckState.clock => ('Telefon: SAAT FARKI, sinyali reddetti', Palette.danger),
+      null => ('Bulma sinyali gönderildi, telefondan yanıt bekleniyor', Palette.warn),
+    };
   }
 
   @override
@@ -92,17 +130,22 @@ class _FindPageState extends State<FindPage> {
     final s = app.alarm.signalOf(widget.person);
     final fast = _fast;
     final live = s != null && fast != null && DateTime.now().difference(s.at) <= _stale;
+    final near = app.alarm.reach(widget.person).state == Reach.near;
     // -100 dBm (yok gibi) … -40 dBm (yanı başında) → 0 … 1
     double level(double dbm) => ((dbm + 100) / 60).clamp(0.0, 1.0);
     final peak = _recent.isEmpty ? null : _recent.map((e) => e.$2).reduce((a, b) => a > b ? a : b);
     final diff = live ? fast - (_slow ?? fast) : 0.0;
+    // Ölçülen şey söylenir (sinyal), hareket değil: arayan yerinde dönerken de değişir.
     final (trend, trendIcon, trendColor) = !live
-        ? ('SİNYAL YOK', Icons.signal_cellular_off, Palette.danger)
+        ? near
+            ? ('ÖLÇÜLEMİYOR', Icons.bluetooth_connected, Palette.warn)
+            : ('YOK', Icons.signal_cellular_off, Palette.danger)
         : diff >= 2.5
-            ? ('YAKLAŞIYORSUNUZ', Icons.arrow_upward, Palette.ok)
+            ? ('GÜÇLENİYOR', Icons.arrow_upward, Palette.ok)
             : diff <= -2.5
-                ? ('UZAKLAŞIYORSUNUZ', Icons.arrow_downward, Palette.danger)
+                ? ('ZAYIFLIYOR', Icons.arrow_downward, Palette.danger)
                 : ('SABİT', Icons.drag_handle, cs.onSurfaceVariant);
+    final answer = _answer();
 
     return Scaffold(
       appBar: AppBar(title: Text('Bul: ${widget.name}')),
@@ -115,8 +158,15 @@ class _FindPageState extends State<FindPage> {
             Icon(trendIcon, size: 48, color: trendColor),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(trend,
-                  style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: trendColor)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Sinyal', style: TextStyle(fontSize: 15, color: cs.onSurfaceVariant)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(trend,
+                      style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: trendColor)),
+                ),
+              ]),
             ),
           ]),
           const SizedBox(height: 12),
@@ -155,8 +205,8 @@ class _FindPageState extends State<FindPage> {
                 ? 'Sinyal bekleniyor…'
                 : [
                     'Sinyal ${signalWord(fast.round())} (${fast.round()} dBm)',
-                    if (peak != null && live) 'son 20 sn\'nin en güçlüsü: ${peak.round()} dBm (siyah çizgi)',
-                    if (!live && s != null) 'son sinyal ${DateTime.now().difference(s.at).inSeconds} sn önce',
+                    if (peak != null && live) 'son 20 sn\'nin en güçlüsü: ${peak.round()} dBm (dikey çizgi)',
+                    if (!live && s != null) 'son ölçüm ${DateTime.now().difference(s.at).inSeconds} sn önce',
                   ].join(' · '),
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
@@ -168,10 +218,17 @@ class _FindPageState extends State<FindPage> {
             'gelir: güçlü yön çoğu zaman sinyalin geçtiği açıklıktır.',
             icon: Icons.explore_outlined,
           ),
-          if (!live)
+          if (!live && near)
             const Notice(
+              'Telefon yakında görülüyor ama sinyali şu an ölçülemiyor. Telefonunu çaldırıp '
+              'sesinden bulun.',
+              color: Palette.warn,
+              icon: Icons.info_outline,
+            )
+          else if (!live)
+            Notice(
               'Sinyal yoksa: kişinin telefonu kapalı, Bluetooth\'u kapalı ya da menzil dışında '
-              'olabilir. Kilitli iPhone, Android telefona Bluetooth\'ta görünmeyebilir.',
+              'olabilir.${Platform.isIOS ? '' : ' Kilitli iPhone, Android telefona Bluetooth\'ta görünmeyebilir.'}',
               color: Palette.warn,
               icon: Icons.info_outline,
             ),
@@ -182,6 +239,10 @@ class _FindPageState extends State<FindPage> {
             icon: const Icon(Icons.volume_up),
             label: const Text('TELEFONUNU ÇALDIR (bulma sinyali)'),
           ),
+          if (answer != null) ...[
+            const SizedBox(height: 8),
+            Text(answer.$1, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: answer.$2)),
+          ],
           const SizedBox(height: 8),
           Text(
             'Kişinin telefonu siren, fener ve titreşimle çalar; ekranında "SİZİ ARIYORLAR" yazar. '

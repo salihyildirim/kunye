@@ -73,23 +73,31 @@ paylaşmıyor". Gerekçesi `MAGAZA.md` §3.
   > Kim anakampta, kim enkazın içinde, kaçta girdi? İnternetsiz personel takibi,
   > tahliye sayımı ve Bluetooth tahliye alarmı. Hesap ve sunucu yok.
 
-- **Açıklama:** Play tam açıklamasıyla aynı; son satırı "iOS 14 ve üstü" yapın.
+- **Açıklama:** Play tam açıklamasıyla aynı, iki değişiklikle: "Android'de alarm
+  kilitli ekranda da çalar; iPhone'da …" cümlesi yerine "Alarm dinlenirken ekran
+  kendiliğinden kilitlenmez, cepte yakınlık sensörüyle kararır." yazın (Apple
+  başka platform adı görmek istemez, kural 2.3.10); son satırı "iOS 14 ve üstü"
+  yapın.
 - **App Privacy:** Data Not Collected.
 - **İnceleme notu** (Review Notes):
 
   > Künye has no login and no server. Tap "Tatbikat: örnek görevle dene"
   > (try with a sample deployment) to open a 25-person sample that shows every
-  > feature. Sync between two phones works by QR code. Bluetooth is used only
-  > to send an evacuation alarm to nearby team phones and to show the safety
-  > officer whose phone the alarm can reach; no location is collected.
+  > feature. Sync between two phones works by QR code. Bluetooth is used to
+  > send an evacuation alarm to nearby team phones, to show the safety officer
+  > whose phone the alarm can reach, and, on the safety officer's phone ("Bul"
+  > screen), to find a team member's phone by its Bluetooth signal strength and
+  > make it ring. No location is collected.
   > Background modes: bluetooth-central and bluetooth-peripheral keep the
   > Bluetooth links to nearby team phones alive so an alarm reaches a phone in
   > a pocket; audio lets the evacuation siren sound when an alarm arrives while
   > the app is in the background (it plays only then, and stops when the user
-  > taps "ALDIM"). To see them on one device: Settings → "Alarmı bu telefonda
-  > dene" plays the siren; "Cepteyken dene" plays it after 10 s. Local
-  > notifications show an arriving alarm on the lock screen and warn when the
-  > app has been left in the background while listening.
+  > taps "ALDIM"). These need a second phone: see the attached video (phone A
+  > sends an alarm; the locked iPhone B shows a lock-screen notification and
+  > sounds the siren). On one device, Settings → "Alarmı bu telefonda dene"
+  > plays the same siren with the app in the foreground. Local notifications
+  > show an arriving alarm on the lock screen and warn when the app has been
+  > left in the background while listening.
 
 ## English (optional listing)
 

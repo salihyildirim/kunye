@@ -105,8 +105,9 @@ enum Readiness {
             : 'Bildirim izni yok: kilitli ekranda alarm ekranı açılamaz.',
         fullScreen => 'Tam ekran bildirim izni yok: kilitli ekranda alarm ekranı açılamaz.',
         battery => 'Pil tasarrufu Künye\'yi kapatabilir: Pil → Kısıtlamasız seçin.',
-        volume => 'iPhone\'un ses düzeyi düşük: Künye sesi kendisi açamaz. '
-            'Ses tuşlarıyla sonuna kadar açın.',
+        volume => 'iPhone\'un ses düzeyi düşük: Künye sesi kendisi açamaz. "Bu telefonda dene" '
+            'ile siren çalarken ses tuşlarıyla sonuna kadar açın (ya da Denetim Merkezi\'ndeki '
+            'ses çubuğunu en üste çekin).',
       };
 
   /// Düğme metni; boşsa düğme yok (kullanıcı kendisi yapar).

@@ -31,7 +31,7 @@ enum AlarmKind {
 
   /// "Bu telefon alarm dinliyor" (kim olduğu şifreli gövdede): görevli
   /// cihazı her kişinin telefonuna alarmın ulaşıp ulaşamayacağını buradan
-  /// görür. Eski sürümler bilmediği türü yok sayar.
+  /// görür. (3 Ara 2026 öncesi sürümler başka Bluetooth kimliği kullanır, bunu hiç duymaz.)
   here('h');
 
   const AlarmKind(this.code);
@@ -97,7 +97,7 @@ class AlarmMsg {
   final bool local;
 
   /// Bulma sinyali: ekip kişiyi Bluetooth ile arıyor, telefonu sesinden
-  /// bulunsun diye çalar (deneme gibi işlenir; eski sürüm deneme sanar).
+  /// bulunsun diye çalar (deneme gibi işlenir, tahliye sayımında sayılmaz).
   final bool find;
 
   bool targets(String member) => to.isEmpty || to.contains(member);

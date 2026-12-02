@@ -8,6 +8,7 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let siren = Siren()
   private let watch = Watch()
+  private var holdTask: UIBackgroundTaskIdentifier = .invalid
 
   override func application(
     _ application: UIApplication,
@@ -39,6 +40,7 @@ import UserNotifications
             Notices.alarm(
               title: args?["title"] as? String ?? "TAHLİYE ALARMI",
               text: args?["text"] as? String ?? "")
+            Notices.clearClosed()  // "alarm gelmeyebilir" uyarısı alarmın yanında kalmasın
           }
           result(self.siren.start(wav: wav, pattern: pattern))
         case "off":
@@ -60,7 +62,11 @@ import UserNotifications
           if mode == "listening" { Notices.ask() }
           result(true)
         case "hold":
-          result(nil)  // iOS'ta karşılığı yok: deneme uygulama öndeyken çalışır
+          // Cepte deneme: Künye bu arada arka plana geçse de zamanlayıcı
+          // işlesin (iOS arka plan görevine ~30 sn verir; siren başlayınca ses
+          // arka plan kipi uygulamayı ayakta tutar).
+          self.hold(seconds: Double(args?["ms"] as? Int ?? 0) / 1000)
+          result(nil)
         case "readiness":
           Notices.allowed { ok in
             result([
@@ -78,6 +84,22 @@ import UserNotifications
           result(FlutterMethodNotImplemented)
         }
       }
+  }
+
+  private func hold(seconds: Double) {
+    let app = UIApplication.shared
+    if holdTask != .invalid { app.endBackgroundTask(holdTask) }
+    var task: UIBackgroundTaskIdentifier = .invalid
+    task = app.beginBackgroundTask(withName: "kunye.hold") { [weak self] in
+      app.endBackgroundTask(task)  // süre doldu: iOS uygulamayı askıya alır
+      if self?.holdTask == task { self?.holdTask = .invalid }
+    }
+    holdTask = task
+    DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+      guard let self = self, self.holdTask == task else { return }
+      app.endBackgroundTask(task)
+      self.holdTask = .invalid
+    }
   }
 
   /// KVKK: görev kayıtları (kişisel veri) iCloud yedeğine, yani yurt dışına
@@ -155,8 +177,8 @@ enum Notices {
   /// öncekinin yerini alır).
   static func closed(after: TimeInterval) {
     let content = UNMutableNotificationContent()
-    content.title = "Künye arka planda: alarm gelmeyebilir"
-    content.body = "Tahliye alarmı için Künye açık kalmalı. Açmak için dokunun."
+    content.title = "Künye ekranda değil: alarm GELMEYEBİLİR"
+    content.body = "Künye kapatıldıysa alarm hiç gelmez. Açmak için dokunun ve Künye'yi açık bırakın."
     content.sound = .default
     UNUserNotificationCenter.current().add(
       UNNotificationRequest(

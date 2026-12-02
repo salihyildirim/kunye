@@ -31,15 +31,21 @@ String signalWord(int rssi) => rssi >= -70
         icon: Icons.bluetooth_searching,
         color: Palette.warn,
       ),
+    Reach.heard => (
+        text: 'Telefonu ${ago(age)} duyuldu, şu an görülmüyor. Alarm ulaşmayabilir',
+        icon: Icons.bluetooth_searching,
+        color: Palette.warn,
+      ),
     Reach.lost => (
         text: 'Telefonu duyulmuyor (son: ${ago(age)}). Alarm ulaşmayabilir',
         icon: Icons.bluetooth_disabled,
         color: Palette.danger,
       ),
     Reach.unknown => (
-        text: 'Telefonu duyulmadı (alarma kayıtlı değil ya da kapalı)',
+        text: 'Telefonu henüz duyulmadı (kayıtlı değil, kapalı ya da menzil dışında). '
+            'Alarm ulaşmayabilir',
         icon: Icons.bluetooth_disabled,
-        color: null,
+        color: Palette.warn,
       ),
   };
 }

@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -250,7 +251,7 @@ Future<void> enrollPhone(BuildContext context) async {
         content: Text(
           'Bu telefonun saati görevli cihazından ${dur(skew.abs())} '
           '${skew > 0 ? 'geride' : 'ileride'}. Fark 1 saati geçerse alarm bu telefonda '
-          'ÇALMAZ. $clockSettings yapın ya da saati düzeltin.',
+          'ÇALMAZ. Saati otomatik yapın ($clockSettings) ya da elle düzeltin.',
           style: const TextStyle(fontSize: 17),
         ),
         actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Tamam'))],
@@ -329,15 +330,21 @@ class ListenCard extends StatefulWidget {
 class _ListenCardState extends State<ListenCard> with WidgetsBindingObserver {
   List<Readiness> _missing = const [];
 
+  /// Kart görünürken ayarlar yeniden okunur: ses tuşu uygulamadan çıkmadan
+  /// değişir (iPhone ses düzeyi), uyarı kendiliğinden kalksın.
+  Timer? _recheck;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _check();
+    _recheck = Timer.periodic(const Duration(seconds: 3), (_) => _check());
   }
 
   @override
   void dispose() {
+    _recheck?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -350,7 +357,7 @@ class _ListenCardState extends State<ListenCard> with WidgetsBindingObserver {
 
   Future<void> _check() async {
     final m = await Background.check();
-    if (mounted) setState(() => _missing = m);
+    if (mounted && !listEquals(m, _missing)) setState(() => _missing = m);
   }
 
   Future<void> _lockedTest(BuildContext context) async {
@@ -434,8 +441,9 @@ class _ListenCardState extends State<ListenCard> with WidgetsBindingObserver {
                 ? 'iPhone: Künye açıkken dinler; ekran kendiliğinden kilitlenmez, cebe koyunca '
                     'kararır. Künye\'den çıkarsanız ya da yan tuşla kilitlerseniz alarm ancak '
                     'yakındaki bir telefonla Bluetooth bağlantısı sürüyorsa gelir (Apple kuralı): '
-                    'Künye\'yi açık bırakın. Sessiz modda da çalar, ama iPhone\'un sesini Künye '
-                    'açamaz: sesi sonuna kadar açın. Telefon kapalıysa ya da menzil dışındaysa ulaşmaz.'
+                    'Künye\'yi açık bırakın. Künye\'yi uygulama değiştiricide yukarı kaydırıp '
+                    'KAPATIRSANIZ alarm hiç gelmez. Sessiz modda da çalar, ama iPhone\'un sesini '
+                    'Künye açamaz: sesi sonuna kadar açın. Telefon kapalıysa ya da menzil dışındaysa ulaşmaz.'
                 : 'Kilitli ekranda ve başka uygulamadayken de dinler (bildirimde "Tahliye alarmı '
                     'dinleniyor" görünür). Künye\'yi son uygulamalardan kaydırıp KAPATMAYIN. '
                     'Sessiz modda da çalar; telefon kapalıysa ya da menzil dışındaysa ulaşmaz.'),

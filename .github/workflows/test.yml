@@ -1,0 +1,37 @@
+# Künye'nin analizi ve testleri (Linux, ucuz): her gönderimde. Paket yol
+# bağımlılığı (../flutter_mesh_network) olduğu için yanına uyumlu dalı alınır.
+name: test
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      mesh_ref:
+        description: flutter_mesh_network dalı/commit'i
+        default: ios-uyum
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kunye
+      - uses: actions/checkout@v4
+        with:
+          repository: salihyildirim/flutter_mesh_network
+          # Künye'nin kullandığı API bu dalda (master'a birleşene dek).
+          ref: ${{ inputs.mesh_ref || 'ios-uyum' }}
+          path: flutter_mesh_network
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.4
+          channel: stable
+          cache: true
+      - run: flutter pub get
+        working-directory: kunye
+      - run: flutter analyze
+        working-directory: kunye
+      - run: flutter test
+        working-directory: kunye

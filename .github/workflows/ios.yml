@@ -8,7 +8,8 @@ on:
     inputs:
       mesh_ref:
         description: flutter_mesh_network dalı/commit'i
-        default: master
+        # Künye'nin kullandığı API bu dalda (master'a birleşene dek).
+        default: ios-uyum
 
 jobs:
   ios:
@@ -31,6 +32,9 @@ jobs:
           cache: true
       - run: xcodebuild -version
       - run: flutter pub get
+        working-directory: kunye
+      # Paket dalı uyumsuzsa pahalı derlemeden önce burada düşer.
+      - run: flutter analyze
         working-directory: kunye
 
       # Mağaza derlemesiyle aynı derleme, imzasız.

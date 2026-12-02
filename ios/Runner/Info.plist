@@ -9,7 +9,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>Künye</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Tahliye alarmı için: güvenlik görevlisinin telefonu, internet olmadan Bluetooth ile yakındaki ekip telefonlarına alarm gönderir ve "aldım" yanıtını alır.</string>
+	<string>Tahliye alarmı için: güvenlik görevlisinin telefonu, internet olmadan Bluetooth ile yakındaki ekip telefonlarına alarm gönderir, "aldım" yanıtını alır, alarmın kime ulaşabileceğini görür ve "Bul" ile bir ekip üyesinin telefonunu sinyalinden bulup çaldırabilir.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>Tahliye alarmı için yakındaki ekip telefonlarıyla Bluetooth üzerinden haberleşilir.</string>
 	<key>UIBackgroundModes</key>

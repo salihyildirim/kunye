@@ -8,6 +8,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:kunye/alarm/alarm.dart';
@@ -47,6 +48,9 @@ void main() {
     final keys = await AlarmKeys.fromOpKey(List<int>.generate(32, (i) => i));
     await app.alarm.configure(keys: keys).timeout(const Duration(seconds: 30));
     expect(app.alarm.status, isNot(anyOf('Kapalı', 'Başlatılıyor…')));
+    // Gerçek Bluetooth yığınında yayın ve tarama ayrı ayrı onaylanır (raporda görünür).
+    await t.pump(const Duration(seconds: 3));
+    debugPrint('ALARM DURUMU: ${app.alarm.status} · sağlıklı: ${app.alarm.healthy}');
     await app.alarm.configure().timeout(const Duration(seconds: 30));
     expect(app.alarm.status, 'Kapalı');
     expect(app.alarm.running, isFalse);

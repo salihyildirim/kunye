@@ -115,10 +115,13 @@ Apple'ın yönlendirmesini izleyin.
       tool/app_icon_test.dart` ile üretilir: Android uyarlanabilir + temalı
       (monochrome) simge, iOS AppIcon seti (alfasız), Play 512 simgesi ve
       1024x500 tanıtım görseli (`docs/store/`). Pixel başlatıcısında görüldü.
-- [ ] Mağaza ekran görüntüleri: Play en az 2 telefon görüntüsü (en-boy oranı en
-      fazla 2:1; 1080x2400 olmaz, 1080x1920 olur), App Store 6,9" (1320x2868) ya
-      da 6,5" (1284x2778) iPhone görüntüsü. "Tatbikat: örnek görevle dene" ile
-      pano, enkaz, TAHLİYE sayımı ve alarm ekranı çekilebilir.
+- [x] Play ekran görüntüleri (2 Ara 2026): `docs/store/screenshots/`, 7 adet,
+      1080x1920 (Play en-boy oranı en fazla 2:1 ister). Örnek görevden: enkaz
+      panosu, enkazdakiler, TAHLİYE sayımı, telefon alarmı, yönetim panosu, kayıt
+      defteri, alarm ayarları. Temiz durum çubuğu (sistem demo modu).
+- [ ] App Store ekran görüntüleri: 6,9" (1320x2868) ya da 6,5" (1284x2778)
+      iPhone. iOS derlemesi olunca simülatörde aynı yedi ekran çekilecek
+      (Android görüntüsü iPhone sayfasında kullanılmamalı).
 - [ ] Yaş derecelendirme anketini doldurun (App Store Connect).
 - [ ] AB'ye açılırsanız DSA "non-trader" beyanı verin. Yalnızca Türkiye
       seçilirse gerekmez.

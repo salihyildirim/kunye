@@ -26,8 +26,15 @@ dependencies:
   flutter_mesh_network:
     path: ../flutter_mesh_network
 
+dependency_overrides:
+  # Kilitli iPhone'u başka iPhone'un görebilmesi için yamalı kopya (third_party/README.md).
+  flutter_blue_plus_darwin:
+    path: third_party/flutter_blue_plus_darwin
+
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test: # gerçek telefonda/simülatörde açılış ve siren testi
     sdk: flutter
   flutter_lints: ^6.0.0
   path_provider_platform_interface: ^2.1.3

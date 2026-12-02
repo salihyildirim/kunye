@@ -250,7 +250,7 @@ Future<void> enrollPhone(BuildContext context) async {
         content: Text(
           'Bu telefonun saati görevli cihazından ${dur(skew.abs())} '
           '${skew > 0 ? 'geride' : 'ileride'}. Fark 1 saati geçerse alarm bu telefonda '
-          'ÇALMAZ. Ayarlar → Tarih ve saat → Otomatik yapın ya da saati düzeltin.',
+          'ÇALMAZ. $clockSettings yapın ya da saati düzeltin.',
           style: const TextStyle(fontSize: 17),
         ),
         actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Tamam'))],
@@ -378,7 +378,7 @@ class _ListenCardState extends State<ListenCard> with WidgetsBindingObserver {
         // bu kayıt DEVRE DIŞI kalır: yeşil "Dinleniyor" yalanı olmasın.
         final active = app.alarm.listening;
         final critical = _missing.any((r) => r.critical);
-        final ok = app.alarm.running && active && !critical;
+        final ok = app.alarm.healthy && active && !critical;
         final other = active ? null : app.store?.snap.name;
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
@@ -425,14 +425,17 @@ class _ListenCardState extends State<ListenCard> with WidgetsBindingObserver {
                             fontWeight: FontWeight.w700,
                             color: r.critical ? Palette.danger : null)),
                   ),
-                  TextButton(onPressed: () => Background.fix(r), child: Text(r.action)),
+                  if (r.action.isNotEmpty)
+                    TextButton(onPressed: () => Background.fix(r), child: Text(r.action)),
                 ]),
               ),
             const SizedBox(height: 4),
             Text(Platform.isIOS
                 ? 'iPhone: Künye açıkken dinler; ekran kendiliğinden kilitlenmez, cebe koyunca '
-                    'kararır. Yan tuşla KİLİTLERSENİZ alarm GELMEZ (Apple Bluetooth kuralı). '
-                    'Sessiz modda da çalar; telefon kapalıysa ya da menzil dışındaysa ulaşmaz.'
+                    'kararır. Künye\'den çıkarsanız ya da yan tuşla kilitlerseniz alarm ancak '
+                    'yakındaki bir telefonla Bluetooth bağlantısı sürüyorsa gelir (Apple kuralı): '
+                    'Künye\'yi açık bırakın. Sessiz modda da çalar, ama iPhone\'un sesini Künye '
+                    'açamaz: sesi sonuna kadar açın. Telefon kapalıysa ya da menzil dışındaysa ulaşmaz.'
                 : 'Kilitli ekranda ve başka uygulamadayken de dinler (bildirimde "Tahliye alarmı '
                     'dinleniyor" görünür). Künye\'yi son uygulamalardan kaydırıp KAPATMAYIN. '
                     'Sessiz modda da çalar; telefon kapalıysa ya da menzil dışındaysa ulaşmaz.'),

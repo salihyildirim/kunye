@@ -184,9 +184,14 @@ class AppState extends ChangeNotifier {
   static Future<Directory> shareDir() async =>
       Directory('${(await getTemporaryDirectory()).path}/kunye_paylas');
 
+  /// share_plus (Android) paylaşılan dosyanın bir kopyasını önbellekte tutar ve
+  /// ancak bir sonraki paylaşımda siler: açılışta ve görev silinirken o da gider.
+  /// (Paylaşımdan hemen sonra değil: alan uygulama dosyayı hâlâ okuyor olabilir.)
   Future<void> _cleanShares() async {
-    final d = await shareDir();
-    if (await d.exists()) await d.delete(recursive: true);
+    final tmp = (await getTemporaryDirectory()).path;
+    for (final d in [await shareDir(), Directory('$tmp/share_plus')]) {
+      if (await d.exists()) await d.delete(recursive: true);
+    }
   }
 
   /// Olaylarda "kaydeden" olarak görünen etiket: "A-1 · Mehmet".
@@ -259,7 +264,10 @@ class AppState extends ChangeNotifier {
   }
 
   /// Seçilen kişilerin telefonlarına alarm gönderir. Hata metni döner (null = gitti).
-  Future<String?> sendAlarm(String area, List<String> to, {bool test = false}) async {
+  /// [find]: bulma sinyali ("Bul" ekranı): deneme gibi çalar, ekranında
+  /// "SİZİ ARIYORLAR" yazar; kayıtta da öyle görünür.
+  Future<String?> sendAlarm(String area, List<String> to, {bool test = false, bool find = false}) async {
+    final drill = test || find;
     final st = store;
     // Boş liste protokolde "kayıtlı herkes" demek: kimse seçilmeden herkes çalmasın.
     if (to.isEmpty) return 'Alarm için kimse seçilmedi';
@@ -270,7 +278,7 @@ class AppState extends ChangeNotifier {
     Ev? ev;
     Object? recordError;
     try {
-      ev = await st.record(K.alarm, {'id': id, 'a': area, 'p': to, if (test) 't': true});
+      ev = await st.record(K.alarm, {'id': id, 'a': area, 'p': to, if (drill) 't': true, if (find) 'f': true});
     } catch (e) {
       recordError = e;
     }
@@ -279,8 +287,9 @@ class AppState extends ChangeNotifier {
       id: id,
       to: to,
       site: st.snap.areas[area]?.code ?? '',
-      test: test,
+      test: drill,
       by: label,
+      find: find,
     ));
     if (!ok) {
       // Gitmeyen alarm kayıtta "gönderildi" görünmesin.

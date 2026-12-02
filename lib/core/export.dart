@@ -83,7 +83,7 @@ String _describe(Snapshot s, Ev e) {
     K.signal => 'SİNYAL: ${Signal.values.asNameMap()[d['s']]?.label ?? d['s']} '
         '(${s.areas[d['a']]?.code ?? d['a']})',
     K.duty => 'Görev devri: ${d['u']} (${d['r']}) cihazı devraldı',
-    K.alarm => 'TELEFON ALARMI${d['t'] == true ? ' (deneme)' : ''}: '
+    K.alarm => 'TELEFON ALARMI${d['f'] == true ? ' (bulma sinyali)' : d['t'] == true ? ' (deneme)' : ''}: '
         '${s.areas[d['a']]?.code ?? d['a']} · ${(d['p'] as List).length} kişi',
     K.alarmAck => 'Alarm yanıtı: ${s.nameOf(d['p'] as String)} — '
         '${AckState.values.byName(d['st'] as String).label}',

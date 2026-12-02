@@ -9,6 +9,8 @@ import '../core/export.dart';
 import '../core/fmt.dart';
 import '../core/model.dart';
 import 'actions.dart';
+import 'find_page.dart';
+import 'reach.dart';
 import 'registry_page.dart';
 import 'scope.dart';
 import 'theme.dart';
@@ -109,6 +111,22 @@ class PersonPage extends StatelessWidget {
                 'görev boyunca: ${dur(s.insideTotal(id, from: 0, to: now))}',
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
+              // Alarm bu cihazdan gidiyorsa: telefonuna ulaşılır mı, ve Bluetooth'la bul.
+              if (app.alarm.canSend && !m.removed) ...[
+                const SizedBox(height: 10),
+                Tick(every: const Duration(seconds: 5), builder: (_) => ReachRow(id)),
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => FindPage(person: id, name: m.name, area: app.device.site ?? l?.area),
+                    ),
+                  ),
+                  icon: const Icon(Icons.radar),
+                  label: const Text('Bul (Bluetooth sinyali)'),
+                ),
+              ],
               const SizedBox(height: 12),
               if (!app.readOnly && !m.removed)
                 Wrap(spacing: 8, runSpacing: 8, children: [

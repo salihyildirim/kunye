@@ -310,8 +310,17 @@ class MainActivity : FlutterActivity() {
         return try {
             val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_NONE &&
-                audio.getStreamVolume(AudioManager.STREAM_ALARM) > 0
+            // Rahatsız Etmeyin: tam sessizlik alarmı susturur; öncelik kipinde de
+            // kullanıcı "Alarmlar" istisnasını kapattıysa (Android 9+) sistem susturur.
+            val muted = when (nm.currentInterruptionFilter) {
+                NotificationManager.INTERRUPTION_FILTER_NONE -> true
+                NotificationManager.INTERRUPTION_FILTER_PRIORITY ->
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                        (nm.notificationPolicy.priorityCategories and
+                            NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS) == 0
+                else -> false
+            }
+            !muted && audio.getStreamVolume(AudioManager.STREAM_ALARM) > 0
         } catch (_: Exception) {
             false
         }

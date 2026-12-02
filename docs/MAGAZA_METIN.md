@@ -80,11 +80,16 @@ paylaşmıyor". Gerekçesi `MAGAZA.md` §3.
   > Künye has no login and no server. Tap "Tatbikat: örnek görevle dene"
   > (try with a sample deployment) to open a 25-person sample that shows every
   > feature. Sync between two phones works by QR code. Bluetooth is used only
-  > to send an evacuation alarm to nearby team phones; no location is
-  > collected. The bluetooth-central/peripheral background modes keep these
-  > Bluetooth links alive and the audio mode lets the siren sound. While
-  > listening for the alarm the screen does not auto-lock; the proximity
-  > sensor darkens it in a pocket.
+  > to send an evacuation alarm to nearby team phones and to show the safety
+  > officer whose phone the alarm can reach; no location is collected.
+  > Background modes: bluetooth-central and bluetooth-peripheral keep the
+  > Bluetooth links to nearby team phones alive so an alarm reaches a phone in
+  > a pocket; audio lets the evacuation siren sound when an alarm arrives while
+  > the app is in the background (it plays only then, and stops when the user
+  > taps "ALDIM"). To see them on one device: Settings → "Alarmı bu telefonda
+  > dene" plays the siren; "Cepteyken dene" plays it after 10 s. Local
+  > notifications show an arriving alarm on the lock screen and warn when the
+  > app has been left in the background while listening.
 
 ## English (optional listing)
 

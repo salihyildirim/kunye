@@ -66,7 +66,11 @@ class _KunyeAppState extends State<KunyeApp> with WidgetsBindingObserver {
   /// olabilir; alarm yeniden kurulmayı dener.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) app.onResumed().ignore();
+    if (state != AppLifecycleState.resumed) return;
+    // İşletim sistemi ekran kilidi iznini kendiliğinden bırakabilir
+    // (wakelock_plus belgesi): öne her gelişte yeniden istenir.
+    applyWakelock();
+    app.onResumed().ignore();
   }
 
   /// Çalan alarm geri tuşuyla kapanmaz, uygulama arka plana düşmez: "ALDIM ·

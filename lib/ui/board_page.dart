@@ -11,6 +11,7 @@ import '../core/fmt.dart';
 import '../core/fold.dart';
 import '../core/model.dart';
 import 'actions.dart';
+import 'reach.dart';
 import 'scope.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -177,6 +178,8 @@ class _BoardPageState extends State<BoardPage> {
         now: now,
         selected: _sel.contains(m.id),
         onTap: () => _toggle(m.id),
+        // Alarm bu cihazdan gidiyorsa: içerideki kişinin telefonuna ulaşır mı.
+        extra: isInside && app.alarm.canSend ? ReachRow(m.id) : null,
         alert: c != null || elsewhere.isNotEmpty,
         note: c != null
             ? 'Bu cihaza göre ${hm(c.claim.w)}\'den beri İÇERİDE. ${cl?.ev.by ?? '?'} '

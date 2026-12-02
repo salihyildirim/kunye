@@ -743,7 +743,10 @@ Future<void> shareBytes(BuildContext context, List<int> bytes, String fileName,
   try {
     await SharePlus.instance.share(ShareParams(
       files: [XFile(f.path)],
-      text: text,
+      // iOS metni dosyanın yanında ayrı bir öğe yapar (AirDrop/Dosyalar iki
+      // öğe alır): orada yalnızca konu olarak gider.
+      text: Platform.isIOS ? null : text,
+      subject: text,
       sharePositionOrigin: origin,
     ));
   } finally {

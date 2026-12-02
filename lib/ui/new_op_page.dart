@@ -87,6 +87,8 @@ class _NewOpPageState extends State<NewOpPage> {
                   child: TextField(
                     controller: _limit,
                     keyboardType: TextInputType.number,
+                    // iPhone'un sayı klavyesinde "Bitti" tuşu yok: dışarı dokununca kapansın.
+                    onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
                     decoration: const InputDecoration(
                       labelText: 'Enkaz içinde uyarı süresi (dk) · 0 = kapalı',
                       helperText: 'Ekip ayarıdır; INSARAG dakika sınırı vermez.',

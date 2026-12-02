@@ -27,12 +27,21 @@ import '../core/model.dart';
 enum AlarmKind {
   alarm('a'),
   ack('y'),
-  off('o');
+  off('o'),
+
+  /// "Bu telefon alarm dinliyor" (kim olduğu şifreli gövdede): görevli
+  /// cihazı her kişinin telefonuna alarmın ulaşıp ulaşamayacağını buradan
+  /// görür. Eski sürümler bilmediği türü yok sayar.
+  here('h');
 
   const AlarmKind(this.code);
 
   /// Mesajın açık başlığındaki kısa kod (imza ve şifre bunu da kapsar).
   final String code;
+
+  /// Alarm ve susturma görev anahtarıyla imzalıdır; ekip telefonunun
+  /// gönderdikleri (yanıt, buradayım) yalnızca okuma anahtarıyla doğrulanır.
+  bool get signed => this == alarm || this == off;
 }
 
 /// Bundan eski (ya da gönderen saati bu kadar ileride) alarm çalmaz. Mesh
@@ -59,6 +68,7 @@ class AlarmMsg {
     this.me,
     this.state,
     this.local = false,
+    this.find = false,
   });
 
   final AlarmKind kind;
@@ -86,13 +96,17 @@ class AlarmMsg {
   /// Bu telefonda başlatılmış deneme (kimseye yanıt gönderilmez).
   final bool local;
 
+  /// Bulma sinyali: ekip kişiyi Bluetooth ile arıyor, telefonu sesinden
+  /// bulunsun diye çalar (deneme gibi işlenir; eski sürüm deneme sanar).
+  final bool find;
+
   bool targets(String member) => to.isEmpty || to.contains(member);
 
   AlarmMsg reply(String member, AckState s) =>
       AlarmMsg(kind: AlarmKind.ack, id: id, me: member, state: s);
 
   /// Alarm ve susturma gönderilme anını taşır (alıcı eskiyi bundan anlar).
-  AlarmMsg stamped(DateTime now) => kind == AlarmKind.ack || sent != 0
+  AlarmMsg stamped(DateTime now) => !kind.signed || sent != 0
       ? this
       : AlarmMsg(
           kind: kind,
@@ -102,6 +116,7 @@ class AlarmMsg {
           test: test,
           by: by,
           sent: now.millisecondsSinceEpoch,
+          find: find,
         );
 
   Map<String, dynamic> toJson() => {
@@ -109,6 +124,7 @@ class AlarmMsg {
         if (to.isNotEmpty) 'to': to,
         if (site.isNotEmpty) 'a': site,
         if (test) 't': true,
+        if (find) 'f': true,
         if (by.isNotEmpty) 'b': by,
         if (sent != 0) 's': sent,
         'me': ?me,
@@ -121,6 +137,7 @@ class AlarmMsg {
         to: [for (final x in j['to'] as List? ?? const []) x as String],
         site: j['a'] as String? ?? '',
         test: j['t'] == true,
+        find: j['f'] == true,
         by: j['b'] as String? ?? '',
         sent: (j['s'] as num?)?.toInt() ?? 0,
         me: j['me'] as String?,
@@ -185,7 +202,7 @@ abstract final class AlarmWire {
       aad: utf8.encode(head),
     );
     final body = base64Url.encode(box.concatenation());
-    if (m.kind == AlarmKind.ack) return '$head|$body|';
+    if (!m.kind.signed) return '$head|$body|';
     final signer = k._signer;
     if (signer == null) throw StateError('Bu cihaz alarm imzalayamaz (görev anahtarı yok)');
     final sig = await _ed.sign(utf8.encode('$head|$body'), keyPair: signer);
@@ -202,7 +219,7 @@ abstract final class AlarmWire {
       final kind = AlarmKind.values.where((x) => x.code == p[2]).firstOrNull;
       if (kind == null) return null;
       final head = '${p[0]}|${p[1]}|${p[2]}';
-      if (kind == AlarmKind.ack) {
+      if (!kind.signed) {
         if (p[4].isNotEmpty) return null;
       } else {
         final sig = base64Url.decode(p[4]);

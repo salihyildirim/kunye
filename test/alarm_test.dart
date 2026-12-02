@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_mesh_network/flutter_mesh_network.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kunye/alarm/alarm.dart';
 import 'package:kunye/alarm/alarm_service.dart';
@@ -311,6 +312,43 @@ void main() {
       expect(svc.ringing, isNull);
     });
 
+    test('gecikmeli deneme: zamanında çalar; uygulama askıdayken kaçırdıysa sonradan çalmaz', () async {
+      await svc.selfTest(after: const Duration(milliseconds: 30));
+      await until(() => svc.ringing != null, what: 'zamanında çalmalı');
+      await svc.silence();
+
+      await svc.selfTest(after: const Duration(milliseconds: 30));
+      now += const Duration(hours: 3).inMilliseconds; // kilitli iPhone: zamanlayıcı saatler sonra işler
+      await never(() => svc.ringing != null, what: 'bağlamsız deneme sireni', ms: 200);
+    });
+
+    test('durum yazısı Bluetooth\'un iki yönünü ayrı söyler; açılış anı hata sayılmaz', () {
+      String s({required bool listening, BleStatus? ble, bool running = true}) =>
+          AlarmService.describe(running: running, listening: listening, ble: ble);
+      const ok = BleStatus(discoverable: true, discovering: true);
+      const starting = BleStatus(discoverable: false, discovering: true);
+      const advFail = BleStatus(discoverable: false, discovering: true, advertiseFailed: true);
+      const scanFail = BleStatus(discoverable: true, discovering: false);
+      const noLocation = BleStatus(discoverable: true, discovering: false, locationOff: true);
+
+      expect(s(listening: true, ble: ok), 'Dinleniyor');
+      expect(s(listening: true, ble: starting), contains('başlatılıyor'));
+      expect(s(listening: true, ble: advFail), contains('ULAŞMAZ'));
+      expect(s(listening: false, ble: advFail), contains('yanıtlar gelmeyebilir'));
+      expect(s(listening: false, ble: scanFail), contains('GÖNDERİLEMEZ'));
+      expect(s(listening: true, ble: scanFail), contains('yanıt gitmeyebilir'));
+      expect(s(listening: true, ble: noLocation), contains('Konumu açın'));
+      expect(s(listening: true, ble: ok, running: false), contains('Bluetooth kapalı'));
+
+      bool h({required bool listening, BleStatus? ble}) =>
+          AlarmService.isHealthy(running: true, listening: listening, ble: ble);
+      expect(h(listening: true, ble: starting), isTrue, reason: 'açılış anı yalan bildirim üretmesin');
+      expect(h(listening: true, ble: advFail), isFalse);
+      expect(h(listening: true, ble: scanFail), isTrue, reason: 'dinleyen için asıl olan bulunabilmek');
+      expect(h(listening: false, ble: scanFail), isFalse, reason: 'gönderen bulamazsa gönderemez');
+      expect(h(listening: false, ble: advFail), isTrue);
+    });
+
     test('bu telefonda deneme: yanıt gönderilmez, ekran DENEME der', () async {
       await svc.selfTest();
       expect(svc.ringing?.test, isTrue);
@@ -493,6 +531,53 @@ void main() {
       await until(() => titles.lastOrNull == 'Tahliye alarmı dinleniyor');
     });
 
+    test('arka planda çalamayan siren, telefon açılınca yeniden denenir; gönderen "çalıyor" görür',
+        () async {
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('kunye/alarm');
+      var audible = false; // iPhone arka planda: ses oturumu açılamadı
+      messenger.setMockMethodCallHandler(channel, (call) async => call.method == 'on' ? audible : null);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      await sender.send(a('arka'));
+      await until(() => listener.ringing?.id == 'arka' && listener.sirenOk == false);
+      await until(() => acked('arka', AckState.failed), what: 'önce "ses çıkmadı"');
+
+      audible = true; // kişi telefonu açtı: Künye öne geldi
+      await listener.resume();
+      await until(() => listener.sirenOk == true, what: 'siren yeniden denenmeli');
+      await until(() => acked('arka', AckState.ringing), what: 'gönderen artık "çalıyor" görür');
+    });
+
+    test('mesaj öncelikleri: alarm ve susturma en önde, "buradayım" en arkada ve kısa menzilli',
+        () async {
+      await sender.send(a('oncelik'));
+      await until(() => listener.ringing?.id == 'oncelik');
+      await listener.silence();
+      await until(() => acked('oncelik', AckState.seen));
+      final fromSender = senderRadio.sent.where((m) => m.hopCount == 0).toList();
+      final fromListener = listenerRadio.sent.where((m) => m.hopCount == 0).toList();
+      Future<AlarmKind?> kindOf(MeshMessage m, AlarmKeys k) async =>
+          (await AlarmWire.decode(m.payload, k))?.kind;
+      for (final m in fromSender) {
+        final kind = await kindOf(m, officer);
+        if (kind == AlarmKind.alarm) expect(m.priority, MessagePriority.critical);
+        if (kind == AlarmKind.here) expect([m.priority, m.maxHops], [MessagePriority.low, 2]);
+      }
+      final kinds = <AlarmKind?>{};
+      for (final m in fromListener) {
+        final kind = await kindOf(m, phone);
+        kinds.add(kind);
+        if (kind == AlarmKind.ack) expect(m.priority, MessagePriority.high);
+        if (kind == AlarmKind.here) {
+          expect([m.priority, m.maxHops], [MessagePriority.low, 2]);
+          expect(m.expiresAt.difference(m.createdAt), const Duration(minutes: 3));
+        }
+      }
+      expect(kinds, containsAll([AlarmKind.ack, AlarmKind.here]));
+      expect(fromSender.any((m) => m.priority == MessagePriority.critical), isTrue);
+    });
+
     test('görevli cihazında Bluetooth kapalıyken alarm "gönderildi" sayılmaz', () async {
       senderRadio.power(false);
       await until(() => !sender.canSend);
@@ -504,6 +589,112 @@ void main() {
       expect(listener.canSend, isFalse);
       expect(await listener.send(a('sahte')), isFalse);
       expect(await listener.send(off('sahte')), isFalse);
+    });
+  });
+
+  group('kimin telefonu menzilde ("buradayım")', () {
+    late FakeAir air;
+    late Directory dir;
+    final services = <AlarmService>[];
+    var now = t0;
+
+    /// Uygulama ve mesh saati birlikte ilerler (gerçek telefondaki gibi).
+    AlarmService make() {
+      final s = AlarmService(
+        mesh: air.meshAt(() => Duration(milliseconds: now - t0)),
+        seenFile: File('${dir.path}/seen${services.length}.json'),
+        clock: () => DateTime.fromMillisecondsSinceEpoch(now),
+      );
+      services.add(s);
+      return s;
+    }
+
+    Future<(AlarmService, FakeRadio)> officerUp() async {
+      final o = make();
+      await o.configure(keys: officer);
+      final r = air.radios.last;
+      await until(() => o.canSend, what: 'görevli hazır');
+      return (o, r);
+    }
+
+    Future<(AlarmService, FakeRadio)> phoneUp(String me) async {
+      final p = make();
+      await p.configure(keys: phone, me: me);
+      final r = air.radios.last;
+      await until(() => p.running, what: '$me dinliyor');
+      return (p, r);
+    }
+
+    void advance(Duration d) => now += d.inMilliseconds;
+
+    setUp(() {
+      air = FakeAir();
+      now = t0;
+      dir = Directory.systemTemp.createTempSync('kunye_reach');
+    });
+
+    tearDown(() async {
+      for (final s in services) {
+        await s.flush();
+        s.dispose();
+      }
+      services.clear();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      dir.deleteSync(recursive: true);
+    });
+
+    test('dinleyen telefon kendini bildirir: görevli onu menzilde görür, kaydolmayanı "duyulmadı"',
+        () async {
+      final (o, _) = await officerUp();
+      await phoneUp('m1');
+      await until(() => o.reach('m1').state == Reach.near, what: 'm1 menzilde görünmeli');
+      expect(o.reach('m1').age, Duration.zero);
+      expect(o.reach('m9').state, Reach.unknown, reason: 'm9 hiç duyulmadı');
+    });
+
+    test('bir süredir görülmeyen telefon "duyulmuyor"; yeniden görülünce "menzilde"', () async {
+      final (o, oR) = await officerUp();
+      final (_, r1) = await phoneUp('m1');
+      await until(() => o.reach('m1').state == Reach.near);
+
+      advance(const Duration(minutes: 2)); // tarama 2 dk boyunca m1'i görmedi
+      expect(o.reach('m1').state, Reach.lost);
+      expect(o.reach('m1').age, const Duration(minutes: 2));
+
+      air.join(oR, r1); // yeniden görüldü (yayın)
+      await until(() => o.reach('m1').state == Reach.near, what: 'yeniden görülünce menzilde');
+    });
+
+    test('görevliyi doğrudan duymayan telefon aktarmayla duyulur; görülünce "menzilde"', () async {
+      final (o, oR) = await officerUp();
+      await phoneUp('m1');
+      final (p2, r2) = await phoneUp('m2');
+      await until(() => o.reach('m2').state == Reach.near);
+
+      air.cut(oR, r2); // m2 derine indi: yalnız m1'i duyuyor
+      advance(const Duration(minutes: 2));
+      await p2.announce();
+      await until(() => o.reach('m2').state == Reach.relay, what: 'm1 üzerinden duyulmalı');
+
+      air.join(oR, r2);
+      await until(() => o.reach('m2').state == Reach.near);
+    });
+
+    test('görevli sonradan açılırsa sorar; eski bildirimi kaçırmış olsa da dinleyeni öğrenir',
+        () async {
+      await phoneUp('m1');
+      advance(const Duration(minutes: 11)); // m1'in ilk "buradayım"ı mesh'te çoktan süresi doldu
+      final (o, _) = await officerUp();
+      await until(() => o.reach('m1').state == Reach.near, what: '"kim dinliyor?" yanıtlanmalı');
+    });
+
+    test('başka görevin telefonu bu görevin listesine girmez', () async {
+      final (o, _) = await officerUp();
+      final stranger = make();
+      final otherOp = await AlarmKeys.fromOpKey(randomBytes(32));
+      await stranger.configure(keys: await AlarmKeys.listener(otherOp.public, otherOp.read), me: 'm1');
+      await until(() => stranger.running);
+      await never(() => o.reach('m1').state != Reach.unknown, what: 'yabancı görev duyulmamalı');
     });
   });
 

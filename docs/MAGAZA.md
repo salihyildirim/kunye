@@ -68,8 +68,12 @@ anketini sorar. Önerilen cevaplar:
 
 Apple'ın sonraki ekranında doküman isterse yükleyin. Cevap netleşince
 `Info.plist`'e `ITSAppUsesNonExemptEncryption` anahtarı eklenip her yüklemede
-sorulması engellenebilir. Beyanın sorumluluğu yayıncıdadır, emin değilseniz
-Apple'ın yönlendirmesini izleyin.
+sorulması engellenebilir. Anahtar şu an **bilerek yok**: şifreleme işletim
+sisteminin değil uygulamanın kendi (Dart) kodunda, yani "muaf" (false) varsayılan
+cevap değil; yanlış beyan yayıncının sorumluluğudur. Cevap "standart algoritmalar"
+olarak netleşirse `<true/>` eklenir (Apple belge isterse yüklenir); yalnızca
+hukuki bir inceleme muaf derse `<false/>`. Anahtar yokken her derleme TestFlight'ta
+"Missing Compliance" bekler: App Store Connect'te bir kez cevaplanınca açılır.
 
 ## 5. Teknik zorunluluklar
 
@@ -122,6 +126,23 @@ Apple'ın yönlendirmesini izleyin.
 - [ ] App Store ekran görüntüleri: 6,9" (1320x2868) ya da 6,5" (1284x2778)
       iPhone. iOS derlemesi olunca simülatörde aynı yedi ekran çekilecek
       (Android görüntüsü iPhone sayfasında kullanılmamalı).
+- [x] **Yalnız iPhone** (3 Ara 2026): `TARGETED_DEVICE_FAMILY = 1`. Cep modu
+      yakınlık sensörü ve titreşim ister, iPad'de ikisi de yok; iPad yerel hedef
+      olsaydı 13" iPad ekran görüntüleri de zorunluydu. iPad'de iPhone uygulaması
+      olarak yine çalışır.
+- [ ] **iOS bildirim yetenekleri** (Apple geliştirici hesabı açılınca): App ID'de
+      "Time Sensitive Notifications" açılıp `Runner.entitlements`'a
+      `com.apple.developer.usernotifications.time-sensitive` eklenince alarm
+      bildirimi Odak/Rahatsız Etmeyin'i aşar (kod bunu zaten istiyor; yetki yoksa
+      sıradan bildirim olur). **Kritik Uyarı** (Critical Alerts) yetkisi ise
+      sessiz mod ve ses düzeyini de aşar; Apple'a başvuruyla verilir (kamu
+      güvenliği uygulamaları kabul görür): başvurun.
+- [x] **iOS derlemesi GitHub Actions'ta** (3 Ara 2026): özel depo
+      `salihyildirim/kunye`, iş akışı `.github/workflows/ios.yml` (elle başlatılır:
+      `gh workflow run ios.yml -f mesh_ref=<dal>`): imzasız release derlemesi,
+      kurulabilir imzasız IPA (Sideloadly/AltStore ile kendi Apple kimliğinizle
+      imzalanır) ve simülatörde açılış + siren testi (`integration_test/`). Paket
+      deposunda da her gönderimde örnek uygulama iOS için derlenir.
 - [ ] Yaş derecelendirme anketini doldurun (App Store Connect).
 - [ ] AB'ye açılırsanız DSA "non-trader" beyanı verin. Yalnızca Türkiye
       seçilirse gerekmez.
@@ -139,12 +160,23 @@ Apple'ın yönlendirmesini izleyin.
 - [ ] `flutter_mesh_network` şu an yol bağımlılığı (`../flutter_mesh_network`).
       Codemagic/GitHub Actions'ta derlenmesi için paketin 0.2.0 sürümü pub.dev'e
       (ya da git deposuna) gönderilip `pubspec.yaml`'da `^0.2.0` yapılmalı.
-- [ ] App Store inceleme notuna ekleyin: "Bluetooth, yakındaki ekip
-      telefonlarına tahliye alarmı göndermek için kullanılır; sunucu yok, konum
-      toplanmaz. `bluetooth-central/peripheral` arka plan modları açık Bluetooth
-      bağlantılarının sürmesi, `audio` modu sirenin çalabilmesi içindir. Alarm
-      dinlenirken ekran kendiliğinden kilitlenmez; yakınlık sensörü cepte ekranı
-      karartır." Apple arka plan Bluetooth/ses için kısa bir video isteyebilir.
+- [ ] App Store inceleme notu `MAGAZA_METIN.md`'de (arka plan modlarının tek
+      telefonda nasıl görüleceği dahil). Apple arka plan Bluetooth/ses için kısa
+      bir video isteyebilir: iki telefonla çekin (biri gönderir, kilitli iPhone
+      alarmı bildirim + sirenle alır).
+- [x] **Künye'ye özgü Bluetooth servis kimliği** (3 Ara 2026): paketin
+      varsayılanı herkesin kullandığı Nordic UART kimliğiydi; yakındaki seri port
+      cihazları "eş" sanılıp alarm çerçevesi yazılıyordu. Eski sürümlerle
+      konuşmaz: tatbikattan önce bütün telefonlar aynı sürüme geçmeli.
+- [x] **iPhone Bluetooth uyumu** (3 Ara 2026, denetim sonrası): iOS tarafı
+      gelen her mesajı sessizce atıyordu (kanal bellekte tutulmuyordu); iPhone
+      kimliği Apple'ın 8 baytlık sınırını aşıyordu; kilitli iPhone'a Android'den
+      ulaşmanın yolu yoktu. Şimdi: iPhone yakındaki iki telefonla (önce Android)
+      Bluetooth bağlantısı tutar, Android bu bağlantıdan geri yazar; kilitli
+      iPhone'u başka iPhone görür (`third_party/flutter_blue_plus_darwin` yaması);
+      Künye arka plandayken gelen alarm kilit ekranına bildirim düşer, siren
+      arka planda da başlar; dinlerken Künye öne dönmezse 2 dk içinde "Künye arka
+      planda" uyarısı gelir. **Gerçek iPhone'da doğrulanmadı.**
 - [ ] **Play Console → Uygulama içeriği → Ön plan hizmeti izinleri:** tür
       "Bağlı cihaz" (`connectedDevice`). Açıklama: "Ekip telefonu, Künye ekranda
       değilken (kilitli ekran, başka uygulama) yakındaki görevli cihazından
@@ -161,8 +193,13 @@ Apple'ın yönlendirmesini izleyin.
       sessiz modda ses, "ALDIM" yanıtı, uzaktan susturma, Bluetooth kapatıp
       açma, saati yanlış telefon; **Android:** ekran kilitli ve cepte (dakikalarca
       hareketsiz, Doze), başka uygulama öndeyken, Samsung/Xiaomi gibi pil
-      tasarrufu sert cihazlarda; **iPhone:** cep modu (kilitlemeden cepte) ve yan
-      tuşla kilitli (beklenen: alarm gelmez). Emülatörde Bluetooth eşi yoktur.
+      tasarrufu sert cihazlarda; **iPhone:** cep modu (kilitlemeden cepte), yan
+      tuşla kilitli ve başka uygulamadayken (beklenen: alarm Android'den de iPhone'dan
+      da gelir, kilit ekranına "TAHLİYE ALARMI" bildirimi düşer, siren çalar;
+      iPhone yakın bir telefonla bağlantı kurmamışsa gelmeyebilir), 2 dk arka
+      planda kalınca "Künye arka planda" uyarısı, enkaz panosunda iPhone'un
+      "Telefonu yakında" görünmesi, "Bul" ekranında kilitli iPhone'un sinyali.
+      Emülatörde Bluetooth eşi yoktur.
       Emülatörde doğrulananlar (4-5 Kas): ön plan hizmeti, uygulama değiştirince
       donmama (hizmetsiz donduğu görüldü), PIN kilidi üstünde alarm ve "ALDIM"dan
       sonra kilidin geri gelmesi, kaydırıp kapatınca uyarı, geri tuşunda alarm

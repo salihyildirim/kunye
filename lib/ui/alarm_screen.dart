@@ -2,6 +2,8 @@
 /// ekran; tek büyük düğme "ALDIM · SUSTUR" (gönderene "aldı" gider).
 library;
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -33,16 +35,23 @@ class AlarmScreen extends StatelessWidget {
                     const Icon(Icons.campaign, size: 88, color: Colors.white),
                     const SizedBox(height: 8),
                     Text(
-                      msg.test ? 'DENEME ALARMI' : 'TAHLİYE!',
+                      msg.find
+                          ? 'SİZİ ARIYORLAR'
+                          : msg.test
+                              ? 'DENEME ALARMI'
+                              : 'TAHLİYE!',
                       textAlign: TextAlign.center,
                       style: white.copyWith(fontSize: 48, fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      msg.test
-                          ? 'Bu bir deneme. Gerçek alarmda enkazdan hemen çıkıp toplanma '
-                              'noktasına gidin.'
-                          : 'Enkazdan HEMEN çıkın, toplanma noktasına gidin.',
+                      msg.find
+                          ? 'Ekibiniz sizi Bluetooth ile arıyor; telefonunuzun sesi yerinizi '
+                              'gösterir. Bulunduğunuzda ALDIM\'a basın.'
+                          : msg.test
+                              ? 'Bu bir deneme. Gerçek alarmda enkazdan hemen çıkıp toplanma '
+                                  'noktasına gidin.'
+                              : 'Enkazdan HEMEN çıkın, toplanma noktasına gidin.',
                       textAlign: TextAlign.center,
                       style: white.copyWith(fontSize: 24, fontWeight: FontWeight.w800),
                     ),
@@ -57,9 +66,13 @@ class AlarmScreen extends StatelessWidget {
                     ),
                     if (ok == false) ...[
                       const SizedBox(height: 16),
-                      const Text(
-                        'Telefon ses çıkaramadı (sessiz/rahatsız etme ya da ses kapalı). '
-                        'Korna sinyaline ve ekibinize dikkat edin.',
+                      Text(
+                        Platform.isIOS
+                            ? 'Telefon ses çıkaramadı: iPhone\'un sesi kısık, ses kulaklığa gidiyor '
+                                'ya da arama sürüyor. Ses tuşuyla sonuna kadar açın. Korna '
+                                'sinyaline ve ekibinize dikkat edin.'
+                            : 'Telefon ses çıkaramadı (sessiz/rahatsız etme ya da ses kapalı). '
+                                'Korna sinyaline ve ekibinize dikkat edin.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             color: Colors.yellowAccent, fontSize: 18, fontWeight: FontWeight.w800),

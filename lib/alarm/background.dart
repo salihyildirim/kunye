@@ -4,10 +4,15 @@
 ///
 /// - Android: ön plan hizmeti (MainActivity.kt / KeepAliveService.kt).
 ///   Bildirimde "Tahliye alarmı dinleniyor" görünür; uygulama dondurulmaz.
-/// - iOS: kilitli iPhone, Bluetooth'ta Android telefonlara GÖRÜNMEZ (Apple
-///   kuralı). Dinlerken ekran kendiliğinden kilitlenmez; yakınlık sensörü
-///   cepte ekranı karartır, uygulama önde kalır (AppDelegate.swift).
+/// - iOS: kilitli iPhone, Bluetooth yayınında Android telefonlara GÖRÜNMEZ
+///   (Apple kuralı); ona ancak kendi tuttuğu bağlantıdan yazılabilir (paket:
+///   iPhone yakındaki iki telefonla bağlantı tutar). En güvenilir yol Künye'nin
+///   önde kalması: dinlerken ekran kendiliğinden kilitlenmez, yakınlık sensörü
+///   cepte ekranı karartır. Künye 2 dk önde değilse "arka planda" bildirimi
+///   düşer; arka planda gelen alarm kilit ekranına bildirim olur (AppDelegate.swift).
 library;
+
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 
@@ -78,29 +83,36 @@ enum Background {
   }
 }
 
-/// Android'de alarmın kilitli ekranda çalması için gereken telefon ayarları.
+/// Alarmın telefon ekranda değilken de duyulması/görünmesi için gereken
+/// telefon ayarları (Android: MainActivity.kt, iOS: AppDelegate.swift).
 enum Readiness {
-  notifications(
-    'Bildirim izni yok: kilitli ekranda alarm ekranı açılamaz.',
-    'İzin ver',
-    critical: true,
-  ),
-  fullScreen(
-    'Tam ekran bildirim izni yok: kilitli ekranda alarm ekranı açılamaz.',
-    'Ayarla',
-    critical: true,
-  ),
-  battery(
-    'Pil tasarrufu Künye\'yi kapatabilir: Pil → Kısıtlamasız seçin.',
-    'Ayarla',
-    critical: false,
-  );
+  notifications(critical: true),
+  fullScreen(critical: true),
+  battery(critical: false),
 
-  const Readiness(this.text, this.action, {required this.critical});
+  /// iPhone'un ses düzeyi: iOS uygulamaya sesi açtırmaz (Android açar).
+  volume(critical: false);
 
-  final String text;
-  final String action;
+  const Readiness({required this.critical});
 
-  /// Eksikse alarm kilitli ekranda çalmaz (pil ise yalnızca risk).
+  /// Eksikse alarm ekranda değilken görünmez/çalmaz (pil ve ses ise risk).
   final bool critical;
+
+  String get text => switch (this) {
+        notifications => Platform.isIOS
+            ? 'Bildirim izni yok: Künye arka plandayken gelen alarm ekranda görünmez, '
+                '"Künye arka planda" uyarısı da gelmez.'
+            : 'Bildirim izni yok: kilitli ekranda alarm ekranı açılamaz.',
+        fullScreen => 'Tam ekran bildirim izni yok: kilitli ekranda alarm ekranı açılamaz.',
+        battery => 'Pil tasarrufu Künye\'yi kapatabilir: Pil → Kısıtlamasız seçin.',
+        volume => 'iPhone\'un ses düzeyi düşük: Künye sesi kendisi açamaz. '
+            'Ses tuşlarıyla sonuna kadar açın.',
+      };
+
+  /// Düğme metni; boşsa düğme yok (kullanıcı kendisi yapar).
+  String get action => switch (this) {
+        notifications => 'İzin ver',
+        fullScreen || battery => 'Ayarla',
+        volume => '',
+      };
 }

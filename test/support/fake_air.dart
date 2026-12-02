@@ -132,8 +132,12 @@ class FakeRadio implements MeshTransport {
     _seen.add(PeerSighting(transport: TransportType.ble, userId: id));
   }
 
+  /// Bu telefonun yayına koyduğu mesajlar (öncelik ve aktarma sınırı denetimi için).
+  final sent = <MeshMessage>[];
+
   @override
   Future<Set<String>> broadcast(MeshMessage message, {Set<String> delivered = const {}}) async {
+    sent.add(message);
     final accepted = <String>{};
     for (final peer in air.neighbours(this).toList()) {
       final id = peer.userId;

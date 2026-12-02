@@ -133,6 +133,7 @@ class PersonCard extends StatelessWidget {
     this.note,
     this.alert = false,
     this.showPlace = false,
+    this.extra,
   });
 
   final Snapshot snap;
@@ -147,6 +148,9 @@ class PersonCard extends StatelessWidget {
   final String? note;
   final bool alert;
   final bool showPlace;
+
+  /// Adın altında ek satır (ör. telefonuna alarm ulaşır mı).
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -220,6 +224,7 @@ class PersonCard extends StatelessWidget {
                             ),
                           ),
                         ]),
+                      ?extra,
                       if (note != null)
                         Text(note!,
                             style: const TextStyle(

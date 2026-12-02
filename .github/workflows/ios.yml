@@ -1,0 +1,61 @@
+# iOS derlemesi ve iOS simülatöründe açılış/siren testi. Windows'ta iOS
+# derlenemediği için buradadır. Özel depoda macOS dakikası pahalıdır: yalnızca
+# elle başlatılır (gh workflow run ios.yml -f mesh_ref=<dal>).
+name: ios
+
+on:
+  workflow_dispatch:
+    inputs:
+      mesh_ref:
+        description: flutter_mesh_network dalı/commit'i
+        default: master
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kunye
+      # pubspec: flutter_mesh_network yol bağımlılığı (../flutter_mesh_network)
+      - uses: actions/checkout@v4
+        with:
+          repository: salihyildirim/flutter_mesh_network
+          ref: ${{ inputs.mesh_ref }}
+          path: flutter_mesh_network
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.4
+          channel: stable
+          cache: true
+      - run: xcodebuild -version
+      - run: flutter pub get
+        working-directory: kunye
+
+      # Mağaza derlemesiyle aynı derleme, imzasız.
+      - run: flutter build ios --release --no-codesign
+        working-directory: kunye
+      - name: İmzasız IPA (Sideloadly / AltStore ile kurulum için)
+        working-directory: kunye
+        run: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry Kunye-imzasiz.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kunye-imzasiz-ipa
+          path: kunye/Kunye-imzasiz.ipa
+          retention-days: 14
+
+      # Simülatörde gerçek açılış: eklenti kaydı, kunye/alarm kanalı, siren.
+      - name: Simülatörü başlat
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          print(next(x["udid"] for k, v in sorted(d.items(), reverse=True) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          xcrun simctl boot "$UDID"
+          echo "SIM=$UDID" >> "$GITHUB_ENV"
+      - run: flutter test integration_test -d "$SIM"
+        working-directory: kunye

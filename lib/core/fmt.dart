@@ -1,3 +1,10 @@
+import 'dart:io' show Platform;
+
+/// Telefonun tarih/saat ayarına giden yol (saati yanlış telefona söylenir).
+String get clockSettings => Platform.isIOS
+    ? 'Ayarlar → Genel → Tarih ve Saat → Otomatik Olarak Ayarla'
+    : 'Ayarlar → Tarih ve saat → Otomatik';
+
 String _two(int n) => n.toString().padLeft(2, '0');
 
 DateTime _d(int t) => DateTime.fromMillisecondsSinceEpoch(t);

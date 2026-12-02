@@ -84,7 +84,9 @@ class SettingsPage extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.lock_open),
               title: const Text('Uygulama izinleri'),
-              subtitle: const Text('Bluetooth ("Yakındaki cihazlar") ve kamera izni reddedildiyse'),
+              subtitle: Text(Platform.isIOS
+                  ? 'Bluetooth, bildirim ve kamera izni reddedildiyse'
+                  : 'Bluetooth ("Yakındaki cihazlar") ve kamera izni reddedildiyse'),
               onTap: Siren.openSettings,
             ),
             const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: ListenCard()),

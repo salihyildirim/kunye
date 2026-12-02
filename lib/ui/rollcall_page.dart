@@ -147,9 +147,9 @@ class _RollCallPageState extends State<RollCallPage> {
                     // Telefon hangi saatin yanlış olduğunu bilemez; çok telefon
                     // aynı şeyi diyorsa yanlış olan büyük ihtimalle bu cihazdır.
                     if (clockAcks.length >= 2)
-                      const Notice(
+                      Notice(
                         'Birden çok telefon SAAT FARKI bildirdi: önce BU cihazın saatini kontrol '
-                        'edin (Ayarlar → Tarih ve saat → Otomatik), sonra yeniden gönderin.',
+                        'edin ($clockSettings), sonra yeniden gönderin.',
                         color: Palette.danger,
                       ),
                     ..._alarmActions(rc, missing, alarms, mine),

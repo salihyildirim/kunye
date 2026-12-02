@@ -470,6 +470,14 @@ class _AlarmSheetState extends State<_AlarmSheet> {
                         : 'Durum: ${app.alarm.status}'),
                   ),
                 ]),
+                if (Platform.isIOS)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Text(
+                      'iPhone: yanıtların gelmesi için Künye açık kalsın, ekranı kilitlemeyin.',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: Palette.warn),
+                    ),
+                  ),
                 Wrap(children: [
                   TextButton(
                     onPressed: () => setState(() => _to = {for (final m in inside) m.id}),

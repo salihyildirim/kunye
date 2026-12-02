@@ -32,8 +32,14 @@ Sıra önemli: en uzun bekleme D-U-N-S'te.
 ## 3. Gizlilik
 
 - [ ] Herkese açık gizlilik politikası sayfası (TR/EN), örneğin
-      `gea.org.tr/kunye-gizlilik`. İçerik `docs/KVKK.md`'deki özetten
-      türetilebilir.
+      `gea.org.tr/kunye-gizlilik`. Sayfa hazır: `docs/gizlilik/index.html` (tek
+      dosya, dış kaynak yok). Kalan: köşeli parantezli unvan, adres, e-posta
+      doldurulup yayımlanacak; adres iki mağazaya da girilecek. Mağaza metinleri:
+      `docs/MAGAZA_METIN.md`.
+- [x] iOS izin açıklamaları (`Info.plist`): kamera, Bluetooth ve fotoğraf arşivi.
+      Fotoğraf metni yalnız Apple'ın yükleme denetimi (ITMS-90683) için: Künye
+      fotoğraflara erişmez, `file_picker` fotoğraf seçiciyi de içerdiği için
+      bildirilir. iOS alt sürümü 14.0 (`file_picker_darwin` bunu istiyor).
 - [ ] App Store "App Privacy": **Data Not Collected**. Veri yalnızca cihazda
       işleniyor; cihazlar arası aktarımı kullanıcı başlatıyor.
 - [ ] Play "Data safety": veri toplanmıyor/paylaşılmıyor. Kullanıcının

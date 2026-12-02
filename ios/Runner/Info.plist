@@ -20,6 +20,8 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Göreve katılmak ve cihazlar arasında kayıt aktarmak için diğer telefondaki QR kodu okutursunuz. Kamera görüntüsü kaydedilmez ve cihaz dışına gönderilmez.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Künye fotoğraflarınıza erişmez ve bu izni istemez. Dosya seçme bileşeni fotoğraf seçiciyi de içerdiği için bildirilir; eşitleme dosyası Dosyalar uygulamasından seçilir.</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>tr</string>

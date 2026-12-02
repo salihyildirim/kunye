@@ -46,6 +46,7 @@ import UserNotifications
         case "off":
           self.siren.stop()
           Notices.clearAlarm()
+          self.watch.rearm()  // "on" bekçiyi kaldırmıştı: Künye arka planda kalırsa yine uyarsın
           result(true)
         case "settings":
           if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -220,6 +221,13 @@ final class Watch: NSObject {
     timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
       self?.arm()
     }
+  }
+
+  /// Alarm bitti (yerelde ya da uzaktan susturuldu): "ekranda değil" uyarısı
+  /// yeniden kurulur. Künye öndeyse dakikalık yenileme onu zaten erteler.
+  func rearm() {
+    guard listening else { return }
+    Notices.closed(after: 120)
   }
 
   private func arm() {

@@ -35,7 +35,7 @@ bekleyin, sonra alarm gönderin.
 
 | # | Adım | Beklenen | Sonuç |
 |---|---|---|---|
-| 3a | Dinlerken Künye'den çıkın, 2 dk bekleyin | "Künye arka planda: alarm gelmeyebilir" bildirimi | |
+| 3a | Dinlerken Künye'den çıkın, 2 dk bekleyin | "Künye ekranda değil: alarm GELMEYEBİLİR" bildirimi | |
 | 3b | İlk kayıtta | Bildirim izni sorulur | |
 | 3c | Sesi kısıp kartı açın | "iPhone'un ses düzeyi düşük" uyarısı | |
 | 3d | Kulaklık takılıyken alarm | Görevlide "ses çıkmadı"; ekranda kulaklık uyarısı | |
@@ -48,10 +48,11 @@ Kişileri "İÇERİDE"ye alın; görevlinin enkaz panosunda kartlara bakın.
 |---|---|---|---|
 | 4a | Ekip telefonu yanınızda | "Telefonu yakında · sinyal güçlü" | |
 | 4b | Telefonla uzaklaşın (her 10 m) | güçlü → orta → zayıf; kesildiği metre: ____ | |
-| 4c | Menzilden çıkın, 2 dk bekleyin | "Telefonu duyulmuyor (son: … önce)" | |
+| 4c | Menzilden çıkın, 2 dk bekleyin | "Telefonu … önce duyuldu, şu an görülmüyor" (turuncu); 12 dk sonra "Telefonu duyulmuyor" (kırmızı) | |
 | 4d | Araya üçüncü telefon (aktarma) | "başka telefon üzerinden duyuluyor" | |
-| 4e | iPhone kilitli, cepte | "Telefonu yakında" kalmalı (bağlantı üzerinden). Kalmıyorsa yazın | |
-| 4f | Kaydolmamış kişi | "Telefonu duyulmadı" | |
+| 4e | iPhone kilitli, cepte | "Telefonu yakında" kalmalı (bağlantı üzerinden; sinyal yazmayabilir). Kalmıyorsa yazın | |
+| 4f | Kaydolmamış kişi | "Telefonu henüz duyulmadı (…)" (turuncu) | |
+| 4g | Görevli iPhone, Künye açık; Android ekip telefonları 5 dk yanında | Hepsi "Telefonu yakında" kalmalı (yalnız iki tanesi değil) | |
 
 ## 5. Bul
 
@@ -59,11 +60,12 @@ Görevli: kişiye dokunun → Ayrıntı → "Bul (Bluetooth sinyali)".
 
 | # | Adım | Beklenen | Sonuç |
 |---|---|---|---|
-| 5a | Kişiye doğru yürüyün | "YAKLAŞIYORSUNUZ", çubuk büyür | |
-| 5b | Uzaklaşın | "UZAKLAŞIYORSUNUZ" | |
-| 5c | Telefonu göğsünüze yaslayıp dönün | Sinyal kişiye dönükken en güçlü (siyah çizgi). Yön doğruluğu: ____ | |
-| 5d | "TELEFONUNU ÇALDIR" | Kişinin telefonu "SİZİ ARIYORLAR" ile çalar | |
-| 5e | Kişinin iPhone'u kilitli | Sinyal yine görünür mü? (bağlantıdan ölçülür) | |
+| 5a | Kişiye doğru yürüyün | "Sinyal: GÜÇLENİYOR", çubuk büyür | |
+| 5b | Uzaklaşın | "Sinyal: ZAYIFLIYOR" | |
+| 5c | Telefonu göğsünüze yaslayıp dönün | Sinyal kişiye dönükken en güçlü (dikey çizgi). Yön doğruluğu: ____ | |
+| 5d | "TELEFONUNU ÇALDIR" | Kişinin telefonu "SİZİ ARIYORLAR" ile çalar; Bul ekranında "Telefon: ÇALIYOR", kişi ALDIM'a basınca "ALDIM dedi" | |
+| 5e | Kişinin iPhone'u kilitli (görevli Android) | Sinyal yine görünür mü? (iPhone'un tuttuğu bağlantıdan ölçülür). Görünmüyorsa "ÖLÇÜLEMİYOR" mu, "YOK" mu yazıyor: ____ | |
+| 5f | Bulma sinyali çalarken Pano → Alarm → "bulma sinyalini uzaktan sustur" | Onay sorar; susunca TAHLİYE sayımında kişi "aldı" görünmez | |
 
 ## 6. Menzil (bir kez, açık alanda ve binada)
 

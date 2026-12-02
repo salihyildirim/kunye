@@ -183,8 +183,9 @@ hukuki bir inceleme muaf derse `<false/>`. Anahtar yokken her derleme TestFlight
       Bluetooth bağlantısı tutar, Android bu bağlantıdan geri yazar; kilitli
       iPhone'u başka iPhone görür (`third_party/flutter_blue_plus_darwin` yaması);
       Künye arka plandayken gelen alarm kilit ekranına bildirim düşer, siren
-      arka planda da başlar; dinlerken Künye öne dönmezse 2 dk içinde "Künye arka
-      planda" uyarısı gelir. **Gerçek iPhone'da doğrulanmadı.**
+      arka planda da başlar; dinlerken Künye öne dönmezse 2 dk içinde "Künye
+      ekranda değil: alarm GELMEYEBİLİR" uyarısı gelir. **Gerçek iPhone'da
+      doğrulanmadı.**
 - [ ] **Play Console → Uygulama içeriği → Ön plan hizmeti izinleri:** tür
       "Bağlı cihaz" (`connectedDevice`). Açıklama: "Ekip telefonu, Künye ekranda
       değilken (kilitli ekran, başka uygulama) yakındaki görevli cihazından
@@ -205,7 +206,7 @@ hukuki bir inceleme muaf derse `<false/>`. Anahtar yokken her derleme TestFlight
       tuşla kilitli ve başka uygulamadayken (beklenen: alarm Android'den de iPhone'dan
       da gelir, kilit ekranına "TAHLİYE ALARMI" bildirimi düşer, siren çalar;
       iPhone yakın bir telefonla bağlantı kurmamışsa gelmeyebilir), 2 dk arka
-      planda kalınca "Künye arka planda" uyarısı, enkaz panosunda iPhone'un
+      planda kalınca "Künye ekranda değil" uyarısı, enkaz panosunda iPhone'un
       "Telefonu yakında" görünmesi, "Bul" ekranında kilitli iPhone'un sinyali.
       Emülatörde Bluetooth eşi yoktur.
       Emülatörde doğrulananlar (4-5 Kas): ön plan hizmeti, uygulama değiştirince

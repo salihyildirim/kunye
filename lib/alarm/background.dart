@@ -101,7 +101,7 @@ enum Readiness {
   String get text => switch (this) {
         notifications => Platform.isIOS
             ? 'Bildirim izni yok: Künye arka plandayken gelen alarm ekranda görünmez, '
-                '"Künye arka planda" uyarısı da gelmez.'
+                '"Künye ekranda değil" uyarısı da gelmez.'
             : 'Bildirim izni yok: kilitli ekranda alarm ekranı açılamaz.',
         fullScreen => 'Tam ekran bildirim izni yok: kilitli ekranda alarm ekranı açılamaz.',
         battery => 'Pil tasarrufu Künye\'yi kapatabilir: Pil → Kısıtlamasız seçin.',

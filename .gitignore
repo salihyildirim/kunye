@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Yerel paket denemeleri (flutter_mesh_network yol bağımlılığı)
+pubspec_overrides.yaml

@@ -104,7 +104,7 @@ enum Readiness {
                 '"Künye ekranda değil" uyarısı da gelmez.'
             : 'Bildirim izni yok: kilitli ekranda alarm ekranı açılamaz.',
         fullScreen => 'Tam ekran bildirim izni yok: kilitli ekranda alarm ekranı açılamaz.',
-        battery => 'Pil tasarrufu Künye\'yi kapatabilir: Pil → Kısıtlamasız seçin.',
+        battery => 'Pil tasarrufu Künye\'yi kapatabilir: pil kısıtlamasını kaldırın.',
         volume => 'iPhone\'un ses düzeyi düşük: Künye sesi kendisi açamaz. "Bu telefonda dene" '
             'ile siren çalarken ses tuşlarıyla sonuna kadar açın (ya da Denetim Merkezi\'ndeki '
             'ses çubuğunu en üste çekin).',
@@ -112,8 +112,8 @@ enum Readiness {
 
   /// Düğme metni; boşsa düğme yok (kullanıcı kendisi yapar).
   String get action => switch (this) {
-        notifications => 'İzin ver',
-        fullScreen || battery => 'Ayarla',
+        notifications || battery => 'İzin ver',
+        fullScreen => 'Ayarla',
         volume => '',
       };
 }

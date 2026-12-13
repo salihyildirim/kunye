@@ -210,9 +210,12 @@ void main() {
     expect(find.textContaining('son uygulamalardan kaydırıp KAPATMAYIN'), findsOneWidget);
     expect(find.text('Kilitliyken dene (10 sn)'), findsWidgets);
 
-    await t.tap(find.text('İzin ver'));
+    await t.tap(find.text('İzin ver').first);
     await t.pump();
     expect(calls.lastWhere((c) => c.method == 'fix').arguments, {'what': 'notifications'});
+    await t.tap(find.text('İzin ver').last);
+    await t.pump();
+    expect(calls.lastWhere((c) => c.method == 'fix').arguments, {'what': 'battery'});
     // Test ortamında Bluetooth yok: kalıcı bildirim durumu dürüstçe söyler.
     final keep = calls.lastWhere((c) => c.method == 'keepAlive').arguments as Map;
     expect(keep['mode'], 'listening');

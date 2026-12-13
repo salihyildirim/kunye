@@ -27,6 +27,8 @@
          ekran bildirimi (Android 14+: Play Console'da "alarm" beyanı). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Pil kısıtlamasını tek pencereyle kaldırmak için (alarm uygulaması). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Telefon yeniden başlayınca/Künye güncellenince alarm ağı kendiliğinden
          kalkmaz: alarm açıktıysa "Künye kapalı: alarm ALINAMAZ" uyarısı (RestartReceiver). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

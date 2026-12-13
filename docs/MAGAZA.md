@@ -196,6 +196,13 @@ hukuki bir inceleme muaf derse `<false/>`. Anahtar yokken her derleme TestFlight
       "Alarm". Android 14+'ta izin yalnızca beyanla verilir; verilmezse alarm
       kilitli ekranda tam ekran açılmaz, üstte bildirim olarak çıkar (uygulama
       kartı bunu "Tam ekran bildirim izni yok" diye gösterir).
+- [ ] **`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`:** Künye açılışta pil
+      kısıtlamasının kaldırılmasını sistem penceresiyle ister (kullanıcı tek
+      dokunuşla onaylar). Play bu izni yalnızca çekirdek işlevi pil
+      kısıtlamasıyla bozulan uygulamalara verir; gerekçe: "Tahliye alarmı,
+      telefon dakikalarca hareketsiz ve kilitliyken Bluetooth ile alınmalı;
+      pil kısıtlaması uygulamayı kapatırsa alarm gelmez." Reddedilirse izin
+      kaldırılır, kart eski yolla ayar sayfasını açar.
 - [ ] `flutter_blue_plus` lisansı: ticari olmayan kullanımda ücretsiz; GEA dernek
       olduğu için uygundur. Uygulama ücretli ya da ticari olursa lisans gerekir.
 - [ ] Saha testi (iki gerçek telefon, Android + iOS): menzil, beton arkası,

@@ -54,9 +54,26 @@ class MainActivity : FlutterActivity() {
     /// Bildirim izni bu açılışta soruldu mu (her öne gelişte yeniden sorulmaz).
     private var askedNotifications = false
 
+    /// Kurulum sırası: Bluetooth izni (paket) → bildirim → pil → tam ekran.
+    /// Her biri açılış başına bir kez, pencereler üst üste binmeden sorulur.
+    private var askedBattery = false
+    private var askedFullScreen = false
+    private var setupNext = false
+
     override fun onResume() {
         super.onResume()
         visible = true
+        if (setupNext) {
+            setupNext = false
+            askSetup()
+        }
+    }
+
+    @Deprecated("FlutterActivity hâlâ bu yolu kullanıyor")
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, perms, results)
+        // Pencere kapanınca etkinlik öne gelir; sıradaki ayar orada sorulur.
+        if (code == REQ_NOTIFY) setupNext = true
     }
 
     override fun onPause() {
@@ -173,18 +190,53 @@ class MainActivity : FlutterActivity() {
             KeepAliveService.disarm(this)
             return true
         }
-        askNotifications()
+        askSetup()
         return KeepAliveService.start(this, mode, title, text)
     }
 
-    /// Android 13+: bildirim izni yoksa kilitli ekranda alarm ekranı açılamaz
-    /// ve "dinleniyor" bildirimi görünmez. Açılış başına bir kez, öndeyken sorulur
-    /// (Bluetooth izni penceresinden SONRA: iki pencere üst üste binmesin).
-    private fun askNotifications() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || askedNotifications || !visible) return
-        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
-        askedNotifications = true
-        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFY)
+    /// Alarmın kilitli ekranda çalması için gereken ayarları kullanıcı aramasın:
+    /// eksik olanın penceresi kendiliğinden açılır, kullanıcı yalnız "İzin ver"
+    /// der. Öndeyken ve Bluetooth izni penceresinden SONRA (keepAlive) çağrılır.
+    /// Reddedilen ayar bu açılışta yeniden sorulmaz; kartta uyarısı kalır.
+    private fun askSetup() {
+        if (!visible) return
+        // 1) Android 13+: bildirim izni yoksa kilitli ekranda alarm ekranı açılamaz.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !askedNotifications &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            askedNotifications = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFY)
+            return
+        }
+        // 2) Pil kısıtlaması: Samsung/Xiaomi uzun beklemede Künye'yi kapatabilir.
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!askedBattery && !pm.isIgnoringBatteryOptimizations(packageName)) {
+            askedBattery = true
+            if (askBattery()) {
+                setupNext = true
+                return
+            }
+        }
+        // 3) Android 14+: tam ekran izni (elle kurulan APK'da çoğunlukla zaten açık).
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !askedFullScreen &&
+            !nm.canUseFullScreenIntent()
+        ) {
+            askedFullScreen = true
+            fix("fullScreen")
+        }
+    }
+
+    /// Sistemin "pil kısıtlaması kaldırılsın mı" penceresi (tek dokunuş).
+    private fun askBattery(): Boolean = try {
+        startActivity(
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                .setData(Uri.parse("package:$packageName"))
+        )
+        true
+    } catch (e: Exception) {
+        Log.w(TAG, "battery: $e")
+        false
     }
 
     private fun hold(ms: Long) {
@@ -241,7 +293,9 @@ class MainActivity : FlutterActivity() {
                             .setData(Uri.parse("package:$packageName"))
                     )
                 }
-                "battery" -> startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(app))
+                "battery" -> if (!askBattery()) {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(app))
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "fix $what: $e")

@@ -81,7 +81,7 @@ void main() {
     final e = await o.enrollment();
     final name = o.store!.snap.nameOf(member);
     return device('tel-$member', (a) async {
-      await a.setUserRole(name, Role.izleyici);
+      await a.setUserRole(name, Role.uye);
       await a.enroll(e, member, name);
       await until(() => a.alarm.listening, what: '$name dinlemeli');
     });

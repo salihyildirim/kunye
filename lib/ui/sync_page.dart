@@ -35,107 +35,76 @@ class SyncPage extends StatelessWidget {
       builder: (context, _) {
         final peers = store.peers.values.toList()..sort((a, b) => b.at.compareTo(a.at));
         final now = store.now;
-        return ListView(
-          padding: const EdgeInsets.all(16),
+        return Scaffold(
+          appBar: subBar('Eşitleme'),
+          body: ListView(
+          padding: clearNav(context, const EdgeInsets.all(16)),
           children: [
-            const Text('Eşitle', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
             const Text(
               'Cihazlar kayıtlarını birbirine aktarır; internet, şebeke ya da sunucu gerekmez. '
               'Her cihaz kendi başına tam çalışır, eşitleme fırsat buldukça yapılır.',
             ),
             const SizedBox(height: 14),
-            Row(children: [
-              Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(72)),
-                  onPressed: () => _sendQr(context),
-                  icon: const Icon(Icons.qr_code_2),
-                  label: const Text('QR GÖSTER'),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(72)),
+                    onPressed: () => _sendQr(context),
+                    icon: const Icon(Icons.qr_code_2),
+                    label: const Text('QR GÖSTER'),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(72)),
-                  onPressed: () => scanQr(context),
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('QR OKUT'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(72)),
+                    onPressed: () => scanQr(context),
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: const Text('QR OKUT'),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
             const Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text('Yüz yüze: biri gösterir, diğeri okutur; sonra yer değiştirin.'),
             ),
             const SizedBox(height: 14),
-            Row(children: [
-              Expanded(
-                child: Builder(
-                  builder: (ctx) => OutlinedButton.icon(
-                    onPressed: () => shareSyncFile(ctx),
-                    icon: const Icon(Icons.ios_share),
-                    label: const Text('Dosya paylaş'),
+            Row(
+              children: [
+                Expanded(
+                  child: Builder(
+                    builder: (ctx) => OutlinedButton.icon(
+                      onPressed: () => shareSyncFile(ctx),
+                      icon: const Icon(Icons.ios_share),
+                      label: const Text('Dosya paylaş'),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => importFile(context),
-                  icon: const Icon(Icons.file_open_outlined),
-                  label: const Text('Dosyadan al'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => importFile(context),
+                    icon: const Icon(Icons.file_open_outlined),
+                    label: const Text('Dosyadan al'),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
             const Padding(
               padding: EdgeInsets.only(top: 6),
-              child: Text('Şebeke varsa WhatsApp, Telegram, AirDrop ya da Quick Share ile '
-                  'gönderin. Dosya görev anahtarıyla şifrelidir; yalnızca bu göreve katılmış '
-                  'cihazlar açabilir.'),
+              child: Text(
+                'Şebeke varsa WhatsApp, Telegram, AirDrop ya da Quick Share ile '
+                'gönderin. Dosya görev anahtarıyla şifrelidir; yalnızca bu göreve katılmış '
+                'cihazlar açabilir.',
+              ),
             ),
-            if (!app.readOnly) ...[
-              const SizedBox(height: 14),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => QrShowPage(
-                      data: app.joinPacket(),
-                      title: 'Göreve katılım',
-                      warning: 'Bu QR görev anahtarını içerir. Yalnızca ekip cihazlarına, '
-                          'yüz yüze okutun; fotoğrafını çekip paylaşmayın.',
-                    ),
-                  ),
-                ),
-                icon: const Icon(Icons.group_add),
-                label: const Text('Yeni cihazı göreve kat'),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final e = await app.enrollment();
-                  if (!context.mounted) return;
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => QrShowPage(
-                        data: e.encode(),
-                        title: 'Ekip telefonlarını alarma kaydet',
-                        warning: 'Ekip üyesi kendi telefonunda Künye → "Alarm için bu telefonu '
-                            'kaydet" ile okutur ve kendi adını seçer. Görev kaydı İÇERMEZ; '
-                            'alarm okuma anahtarı ve kadro adları vardır. Fotoğrafını çekip '
-                            'paylaşmayın: anahtar alarm trafiğini okutur.',
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.vibration),
-                label: const Text('Ekip telefonlarını alarma kaydet'),
-              ),
-            ],
             const Divider(height: 32),
-            const Text('Bilinen cihazlar',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            const Text(
+              'Bilinen cihazlar',
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
             if (peers.isEmpty) const Text('Henüz eşitleme yapılmadı.'),
             for (final p in peers)
               ListTile(
@@ -148,10 +117,11 @@ class SyncPage extends StatelessWidget {
                 subtitle: Text(
                   'Son eşitleme ${hm(p.at)} (${ago(now - p.at)})'
                   '${(p.skew ?? 0).abs() > 60000 ? ' · SAAT FARKI ${dur(p.skew!.abs())} '
-                      '${p.skew! > 0 ? 'ileride' : 'geride'}' : ''}',
+                            '${p.skew! > 0 ? 'ileride' : 'geride'}' : ''}',
                 ),
               ),
           ],
+        ),
         );
       },
     );
@@ -170,8 +140,10 @@ class SyncPage extends StatelessWidget {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             children: [
-              const Text('Kime gösteriyorsunuz?',
-                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+              const Text(
+                'Kime gösteriyorsunuz?',
+                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+              ),
               const Text('Tanıdık cihaza yalnızca eksiği gider: daha az kare, daha hızlı.'),
               // Aynı etiketli iki telefon (ör. yedek cihaz) karışmasın: kısa kimlik de görünür.
               for (final p in peers)
@@ -197,9 +169,43 @@ class SyncPage extends StatelessWidget {
     if (!context.mounted) return;
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => QrShowPage(data: bytes, title: 'Kayıtları gönder')),
+      MaterialPageRoute(
+        builder: (_) => QrShowPage(data: bytes, title: 'Kayıtları gönder'),
+      ),
     );
   }
+}
+
+/// Güvenlik telefonuna ekip listesini (ve görev anahtarını) yüz yüze verir.
+Future<void> showJoinQr(BuildContext context) => Navigator.push(
+  context,
+  MaterialPageRoute(
+    builder: (_) => QrShowPage(
+      data: app.joinPacket(),
+      title: 'Ekip listesini ver',
+      warning:
+          'Güvenlik telefonu Künye\'de "QR OKUT" ile bunu okutur. Yalnızca ekip '
+          'telefonlarına, yüz yüze okutun; fotoğrafını çekip paylaşmayın.',
+    ),
+  ),
+);
+
+/// Ekip üyelerinin telefonları bunu okutup kendi adını seçer ve alarm dinler.
+Future<void> showEnrollQr(BuildContext context) async {
+  final e = await app.enrollment();
+  if (!context.mounted) return;
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => QrShowPage(
+        data: e.encode(),
+        title: 'Ekip telefonlarını alarma kaydet',
+        warning:
+            'Ekip üyesi kendi telefonunda Künye\'yi "Ekip üyesi" olarak açıp bunu okutur '
+            've adını seçer. Fotoğrafını çekip paylaşmayın.',
+      ),
+    ),
+  );
 }
 
 /// QR okutur ve gelen paketi uygular; sonucu ekrana yazar. (Katılımda ekran
@@ -235,11 +241,15 @@ Future<void> enrollPhone(BuildContext context) async {
     if (context.mounted) showError(context, err);
     return;
   }
-  m.showSnackBar(SnackBar(
-    backgroundColor: Palette.ok,
-    content: Text('Bu telefon ${me.$2} için tahliye alarmı dinliyor.',
-        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-  ));
+  m.showSnackBar(
+    SnackBar(
+      backgroundColor: Palette.ok,
+      content: Text(
+        'Bu telefon ${me.$2} için tahliye alarmı dinliyor.',
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      ),
+    ),
+  );
   // Alarm, gönderilme saati 1 saatten fazla tutmayan telefonda çalmaz (eski
   // alarmın tekrar oynatılmasına karşı): saat farkı burada, kayıtta söylenir.
   if (skew != null && skew.abs() > skewWarnMs && context.mounted) {
@@ -281,39 +291,53 @@ class _PickSelfState extends State<_PickSelf> {
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('${widget.e.opName} · Bu telefon kimin?',
-            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
-        const Text('Kendi adınızı seçin: alarm yalnızca size gönderildiğinde çalar.'),
-        const SizedBox(height: 8),
-        TextField(
-          autofocus: true,
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Adınızı yazın'),
-          onChanged: (v) => setState(() => _q = v),
-        ),
-        Expanded(
-          child: ListView(children: [
-            for (final (id, name) in list)
-              ListTile(
-                minTileHeight: 64,
-                title: Text(name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  // 80 kişilik listede yanlış ada dokunmak başkasının yerine
-                  // "aldım" yanıtı demek: bir kez sorulur.
-                  final yes = await confirm(
-                    context,
-                    title: 'Bu telefon $name için mi?',
-                    body: 'Alarm yalnızca bu kişiye gönderildiğinde çalar ve yanıtlar '
-                        'bu kişinin adına kaydedilir.',
-                    yes: 'Evet, benim',
-                  );
-                  if (yes == true && context.mounted) Navigator.pop(context, (id, name));
-                },
-              ),
-          ]),
-        ),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${widget.e.opName} · Bu telefon kimin?',
+            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+          ),
+          const Text('Kendi adınızı seçin: alarm yalnızca size gönderildiğinde çalar.'),
+          const SizedBox(height: 8),
+          TextField(
+            autofocus: true,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Adınızı yazın',
+            ),
+            onChanged: (v) => setState(() => _q = v),
+          ),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final (id, name) in list)
+                  ListTile(
+                    minTileHeight: 64,
+                    title: Text(
+                      name,
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      // 80 kişilik listede yanlış ada dokunmak başkasının yerine
+                      // "aldım" yanıtı demek: bir kez sorulur.
+                      final yes = await confirm(
+                        context,
+                        title: 'Bu telefon $name için mi?',
+                        body:
+                            'Alarm yalnızca bu kişiye gönderildiğinde çalar ve yanıtlar '
+                            'bu kişinin adına kaydedilir.',
+                        yes: 'Evet, benim',
+                      );
+                      if (yes == true && context.mounted) Navigator.pop(context, (id, name));
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -362,16 +386,19 @@ class _ListenCardState extends State<ListenCard> with WidgetsBindingObserver {
 
   Future<void> _lockedTest(BuildContext context) async {
     final m = ScaffoldMessenger.of(context);
+    if (!await confirmLoud(context)) return;
     await app.alarm.selfTest(after: const Duration(seconds: 10));
-    m.showSnackBar(SnackBar(
-      duration: const Duration(seconds: 9),
-      content: Text(
-        Platform.isIOS
-            ? '10 saniye sonra çalacak: telefonu KİLİTLEMEDEN cebinize koyun.'
-            : '10 saniye sonra çalacak: şimdi telefonu kilitleyin (yan tuş).',
-        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+    m.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 9),
+        content: Text(
+          Platform.isIOS
+              ? '10 saniye sonra çalacak: telefonu KİLİTLEMEDEN cebinize koyun.'
+              : '10 saniye sonra çalacak: şimdi telefonu kilitleyin (yan tuş).',
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
       ),
-    ));
+    );
   }
 
   @override
@@ -394,89 +421,120 @@ class _ListenCardState extends State<ListenCard> with WidgetsBindingObserver {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: ok ? Palette.ok : Palette.danger, width: 2),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Icon(ok ? Icons.notifications_active : Icons.notifications_off,
-                  color: ok ? Palette.ok : Palette.danger),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text('Tahliye alarmı dinleniyor',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              ),
-            ]),
-            Text('${l.meName} · ${l.opName}', style: const TextStyle(fontSize: 16)),
-            Text(
-              other == null
-                  ? 'Durum: ${app.alarm.status}'
-                  : 'DEVRE DIŞI: bu cihazda "$other" görevi açık; "${l.opName}" alarmı bu '
-                      'telefonda çalmaz. Almak için görevi kapatın ya da telefonu o göreve '
-                      'de kaydettirin.',
-              style: TextStyle(fontWeight: FontWeight.w700, color: ok ? Palette.ok : Palette.danger),
-            ),
-            if (app.alarm.notice case final n?)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(n,
-                    style: const TextStyle(color: Palette.danger, fontWeight: FontWeight.w700)),
-              ),
-            for (final r in _missing)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Row(children: [
-                  Icon(Icons.warning_amber_rounded,
-                      color: r.critical ? Palette.danger : Palette.warn),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(r.text,
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: r.critical ? Palette.danger : null)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    ok ? Icons.notifications_active : Icons.notifications_off,
+                    color: ok ? Palette.ok : Palette.danger,
                   ),
-                  if (r.action.isNotEmpty)
-                    TextButton(onPressed: () => Background.fix(r), child: Text(r.action)),
-                ]),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Tahliye alarmı dinleniyor',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
               ),
-            const SizedBox(height: 4),
-            Text(Platform.isIOS
-                ? 'iPhone: Künye açıkken dinler; ekran kendiliğinden kilitlenmez, cebe koyunca '
-                    'kararır. Künye\'den çıkarsanız ya da yan tuşla kilitlerseniz alarm ancak '
-                    'yakındaki bir telefonla Bluetooth bağlantısı sürüyorsa gelir (Apple kuralı): '
-                    'Künye\'yi açık bırakın. Künye\'yi uygulama değiştiricide yukarı kaydırıp '
-                    'KAPATIRSANIZ alarm hiç gelmez. Sessiz modda da çalar, ama iPhone\'un sesini '
-                    'Künye açamaz: sesi sonuna kadar açın. Telefon kapalıysa ya da menzil dışındaysa ulaşmaz.'
-                : 'Kilitli ekranda ve başka uygulamadayken de dinler (bildirimde "Tahliye alarmı '
-                    'dinleniyor" görünür). Künye\'yi son uygulamalardan kaydırıp KAPATMAYIN. '
-                    'Sessiz modda da çalar; telefon kapalıysa ya da menzil dışındaysa ulaşmaz.'),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              OutlinedButton.icon(
-                onPressed: app.alarm.selfTest,
-                icon: const Icon(Icons.volume_up),
-                label: const Text('Bu telefonda dene'),
+              Text('${l.meName} · ${l.opName}', style: const TextStyle(fontSize: 16)),
+              Text(
+                other == null
+                    ? 'Durum: ${app.alarm.status}'
+                    : 'DEVRE DIŞI: bu cihazda "$other" görevi açık; "${l.opName}" alarmı bu '
+                          'telefonda çalmaz. Almak için görevi kapatın ya da telefonu o göreve '
+                          'de kaydettirin.',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: ok ? Palette.ok : Palette.danger,
+                ),
               ),
-              OutlinedButton.icon(
-                onPressed: () => _lockedTest(context),
-                icon: Icon(Platform.isIOS ? Icons.phone_iphone : Icons.lock_clock),
-                label: Text(Platform.isIOS ? 'Cepteyken dene (10 sn)' : 'Kilitliyken dene (10 sn)'),
+              if (app.alarm.notice case final n?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    n,
+                    style: const TextStyle(color: Palette.danger, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              for (final r in _missing)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        color: r.critical ? Palette.danger : Palette.warn,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          r.text,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: r.critical ? Palette.danger : null,
+                          ),
+                        ),
+                      ),
+                      if (r.action.isNotEmpty)
+                        TextButton(onPressed: () => Background.fix(r), child: Text(r.action)),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 4),
+              Text(
+                Platform.isIOS
+                    ? 'iPhone: Künye açıkken dinler; ekran kendiliğinden kilitlenmez, cebe koyunca '
+                          'kararır. Künye\'den çıkarsanız ya da yan tuşla kilitlerseniz alarm ancak '
+                          'yakındaki bir telefonla Bluetooth bağlantısı sürüyorsa gelir (Apple kuralı): '
+                          'Künye\'yi açık bırakın. Künye\'yi uygulama değiştiricide yukarı kaydırıp '
+                          'KAPATIRSANIZ alarm hiç gelmez. Sessiz modda da çalar, ama iPhone\'un sesini '
+                          'Künye açamaz: sesi sonuna kadar açın. Telefon kapalıysa ya da menzil dışındaysa ulaşmaz.'
+                    : 'Kilitli ekranda ve başka uygulamadayken de dinler (bildirimde "Tahliye alarmı '
+                          'dinleniyor" görünür). Künye\'yi son uygulamalardan kaydırıp KAPATMAYIN. '
+                          'Sessiz modda da çalar; telefon kapalıysa ya da menzil dışındaysa ulaşmaz.',
               ),
-              TextButton(
-                onPressed: () async {
-                  final yes = await confirm(context,
-                      title: 'Alarm kaydı kaldırılsın mı?',
-                      body: 'Bu telefon artık tahliye alarmı almaz.',
-                      yes: 'Kaldır',
-                      color: Palette.danger);
-                  if (yes != true) return;
-                  try {
-                    await app.unenroll();
-                  } catch (e) {
-                    if (context.mounted) showError(context, e);
-                  }
-                },
-                child: const Text('Kaydı kaldır'),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => loudSelfTest(context),
+                    icon: const Icon(Icons.volume_up),
+                    label: const Text('Bu telefonda dene'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _lockedTest(context),
+                    icon: Icon(Platform.isIOS ? Icons.phone_iphone : Icons.lock_clock),
+                    label: Text(
+                      Platform.isIOS ? 'Cepteyken dene (10 sn)' : 'Kilitliyken dene (10 sn)',
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      final yes = await confirm(
+                        context,
+                        title: 'Alarm kaydı kaldırılsın mı?',
+                        body: 'Bu telefon artık tahliye alarmı almaz.',
+                        yes: 'Kaldır',
+                        color: Palette.danger,
+                      );
+                      if (yes != true) return;
+                      try {
+                        await app.unenroll();
+                      } catch (e) {
+                        if (context.mounted) showError(context, e);
+                      }
+                    },
+                    child: const Text('Kaydı kaldır'),
+                  ),
+                ],
               ),
-            ]),
-          ]),
+            ],
+          ),
         );
       },
     );
@@ -519,7 +577,7 @@ class _QrShowPageState extends State<QrShowPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: subBar(widget.title),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) {
@@ -603,11 +661,13 @@ class _QrScanPageState extends State<QrScanPage> {
         if (widget.enroll && enrollment != null) {
           Navigator.pop(context, (enrollment, _col.skew));
         } else {
-          setState(() => _hint = widget.enroll
-              ? 'Bu QR alarm kaydı değil. Görevli cihazında: Eşitle → "Ekip telefonlarını '
-                  'alarma kaydet".'
-              : 'Bu bir alarm kayıt QR\'ı: görev listesindeki "Alarm için bu telefonu kaydet" '
-                  'düğmesini kullanın.');
+          setState(
+            () => _hint = widget.enroll
+                ? 'Bu QR alarm kaydı değil. Görevli cihazında: Eşitle → "Ekip telefonlarını '
+                      'alarma kaydet".'
+                : 'Bu bir alarm kayıt QR\'ı: görev listesindeki "Alarm için bu telefonu kaydet" '
+                      'düğmesini kullanın.',
+          );
         }
         return;
       }
@@ -633,7 +693,7 @@ class _QrScanPageState extends State<QrScanPage> {
   Widget build(BuildContext context) {
     final total = _col.total;
     return Scaffold(
-      appBar: AppBar(title: const Text('QR okut')),
+      appBar: subBar('QR okut'),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -658,35 +718,43 @@ class _QrScanPageState extends State<QrScanPage> {
               width: double.infinity,
               color: Colors.black.withValues(alpha: 0.7),
               padding: clearNav(context, const EdgeInsets.fromLTRB(16, 14, 16, 28)),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                LinearProgressIndicator(
-                  value: total == 0 ? null : _col.received / total,
-                  minHeight: 10,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  total == 0
-                      ? 'Kamerayı karşı telefondaki QR\'a tutun'
-                      : 'Okunan kare: ${_col.received} / $total',
-                  style: const TextStyle(
-                      color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800),
-                ),
-                if (_hint != null) ...[
-                  const SizedBox(height: 6),
-                  Text(_hint!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.amberAccent, fontSize: 16)),
-                ],
-                if (_busy && _hint != null)
-                  TextButton(
-                    onPressed: () => setState(() {
-                      _col = FrameCollector();
-                      _busy = false;
-                      _hint = null;
-                    }),
-                    child: const Text('Tekrar dene', style: TextStyle(color: Colors.white)),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LinearProgressIndicator(
+                    value: total == 0 ? null : _col.received / total,
+                    minHeight: 10,
                   ),
-              ]),
+                  const SizedBox(height: 10),
+                  Text(
+                    total == 0
+                        ? 'Kamerayı karşı telefondaki QR\'a tutun'
+                        : 'Okunan kare: ${_col.received} / $total',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (_hint != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _hint!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.amberAccent, fontSize: 16),
+                    ),
+                  ],
+                  if (_busy && _hint != null)
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _col = FrameCollector();
+                        _busy = false;
+                        _hint = null;
+                      }),
+                      child: const Text('Tekrar dene', style: TextStyle(color: Colors.white)),
+                    ),
+                ],
+              ),
             ),
           ),
         ],

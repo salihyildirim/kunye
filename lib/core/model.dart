@@ -11,6 +11,9 @@ const campId = 'camp';
 const transitId = 'transit';
 const otherId = 'other';
 
+/// Ekip listesiyle birlikte açılan tek enkaz bölgesi.
+const enkazId = 'enkaz';
+
 /// Bir kişinin bir alan içindeki durumu. Yalnızca enkazlarda anlamlıdır:
 /// [out] = sahada ama enkaz dışında, [inside] = enkazın içinde.
 enum Zone { none, out, inside }
@@ -92,31 +95,31 @@ class Member {
   bool get guest => org.isNotEmpty;
 
   Member copyWith({String? name, Spec? spec, String? tim, String? org, bool? removed}) => Member(
-        id: id,
-        name: name ?? this.name,
-        spec: spec ?? this.spec,
-        tim: tim ?? this.tim,
-        org: org ?? this.org,
-        removed: removed ?? this.removed,
-      );
+    id: id,
+    name: name ?? this.name,
+    spec: spec ?? this.spec,
+    tim: tim ?? this.tim,
+    org: org ?? this.org,
+    removed: removed ?? this.removed,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'n': name,
-        'u': spec.name,
-        if (tim.isNotEmpty) 't': tim,
-        if (org.isNotEmpty) 'o': org,
-        if (removed) 'x': true,
-      };
+    'id': id,
+    'n': name,
+    'u': spec.name,
+    if (tim.isNotEmpty) 't': tim,
+    if (org.isNotEmpty) 'o': org,
+    if (removed) 'x': true,
+  };
 
   factory Member.fromJson(Map<String, dynamic> j) => Member(
-        id: j['id'] as String,
-        name: j['n'] as String,
-        spec: Spec.parse(j['u']),
-        tim: j['t'] as String? ?? '',
-        org: j['o'] as String? ?? '',
-        removed: j['x'] == true,
-      );
+    id: j['id'] as String,
+    name: j['n'] as String,
+    spec: Spec.parse(j['u']),
+    tim: j['t'] as String? ?? '',
+    org: j['o'] as String? ?? '',
+    removed: j['x'] == true,
+  );
 }
 
 /// INSARAG (Manual B §6.4) acil durum sinyalleri. Telefon korna yerine geçmez;
@@ -168,9 +171,9 @@ enum AckState {
 /// eşitlemede tekrar gelen olay kendiliğinden ayıklanır.
 class Ev implements Comparable<Ev> {
   Ev(this.id, this.t, this.by, this.kind, this.data, {int? w})
-      : w = w ?? t,
-        dev = id.substring(0, id.lastIndexOf(':')),
-        seq = int.parse(id.substring(id.lastIndexOf(':') + 1));
+    : w = w ?? t,
+      dev = id.substring(0, id.lastIndexOf(':')),
+      seq = int.parse(id.substring(id.lastIndexOf(':') + 1));
 
   final String id;
 
@@ -198,15 +201,21 @@ class Ev implements Comparable<Ev> {
     return d != 0 ? d : seq.compareTo(o.seq);
   }
 
-  Map<String, dynamic> toJson() =>
-      {'i': id, 't': t, if (w != t) 'w': w, 'b': by, 'k': kind, 'd': data};
+  Map<String, dynamic> toJson() => {
+    'i': id,
+    't': t,
+    if (w != t) 'w': w,
+    'b': by,
+    'k': kind,
+    'd': data,
+  };
 
   factory Ev.fromJson(Map<String, dynamic> j) => Ev(
-        j['i'] as String,
-        j['t'] as int,
-        j['b'] as String? ?? '',
-        j['k'] as String,
-        Map<String, dynamic>.from(j['d'] as Map),
-        w: j['w'] as int?,
-      );
+    j['i'] as String,
+    j['t'] as int,
+    j['b'] as String? ?? '',
+    j['k'] as String,
+    Map<String, dynamic>.from(j['d'] as Map),
+    w: j['w'] as int?,
+  );
 }

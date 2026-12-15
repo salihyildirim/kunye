@@ -4,9 +4,12 @@ Emülatör ve simülatörde ölçülemeyenler burada. En az **bir Android ve bir
 iPhone** (tercihen iki Android + iki iPhone) gerekir. Her telefonda Künye'nin
 **aynı sürümü** olmalı: Bluetooth kimliği değişti, eski sürümle konuşmaz.
 
-Hazırlık: bir telefon görevli (örnek görev → Enkaz güvenlik, A-1), ötekiler
-"Alarm için bu telefonu kaydet" ile kayıtlı ekip telefonu. Sesler sonuna kadar
-açık. Sonuçları (geçti/kaldı, kaç saniye, kaç metre) bu tabloya yazın.
+Hazırlık: bir telefon "Güvenlik → Enkaz" (ekip listesini yazar ya da yönetimden
+QR ile alır, sorumlu kişileri seçer). Ötekiler "Ekip üyesi" olarak açılır ve
+güvenlik telefonunda menü → "Ekip telefonlarını alarma kaydet" QR'ını okutup
+adını seçer. Alarm: güvenlik telefonunda menü → "Telefon alarmı gönder". Bul:
+"Giriş-çıkış kayıtları"nda kişiye dokunun → "Bul". Sesler sonuna kadar açık.
+Sonuçları (geçti/kaldı, kaç saniye, kaç metre) bu tabloya yazın.
 
 ## 1. Dört yön, ekran açık
 
@@ -40,9 +43,10 @@ bekleyin, sonra alarm gönderin.
 | 3c | Sesi kısıp kartı açın | "iPhone'un ses düzeyi düşük" uyarısı | |
 | 3d | Kulaklık takılıyken alarm | Görevlide "ses çıkmadı"; ekranda kulaklık uyarısı | |
 
-## 4. Kimin telefonu menzilde (enkaz panosu)
+## 4. Kimin telefonu menzilde (kişi sayfası)
 
-Kişileri "İÇERİDE"ye alın; görevlinin enkaz panosunda kartlara bakın.
+Şimdilik yalnız kişi sayfasında görünür (kayıtlarda kişiye dokunun). Alarm
+bölümü yeniden tasarlanınca ana ekrana dönecek.
 
 | # | Adım | Beklenen | Sonuç |
 |---|---|---|---|

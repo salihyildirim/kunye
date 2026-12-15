@@ -148,7 +148,7 @@ class _FindPageState extends State<FindPage> {
     final answer = _answer();
 
     return Scaffold(
-      appBar: AppBar(title: Text('Bul: ${widget.name}')),
+      appBar: subBar('Bul: ${widget.name}'),
       body: ListView(
         padding: clearNav(context, const EdgeInsets.all(16)),
         children: [

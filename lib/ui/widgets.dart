@@ -719,3 +719,49 @@ class Notice extends StatelessWidget {
     );
   }
 }
+
+/// Alt sayfaların üst çubuğu: küçük geri oku yerine belirgin "Ana sayfa"
+/// düğmesi (iç içe sayfalardan da tek dokunuşla ana ekrana döner).
+AppBar subBar(String title, {List<Widget>? actions, bool home = true, Widget? leading}) => AppBar(
+  automaticallyImplyLeading: home,
+  leadingWidth: home ? 124 : null,
+  leading: !home
+      ? leading
+      : Builder(
+          builder: (c) => Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+                onPressed: () => Navigator.of(c).popUntil((r) => r.isFirst),
+                icon: const Icon(Icons.home_outlined),
+                label: const Text('Ana sayfa'),
+              ),
+            ),
+          ),
+        ),
+  title: Text(title),
+  actions: actions,
+);
+/// Kök ekranın geri düğmesi. Hem bu düğme hem telefonun geri hareketi bir
+/// önceki adıma gider (uygulamadan çıkmaz).
+class BackStep extends StatelessWidget {
+  const BackStep(this.onBack, {super.key, required this.tooltip});
+
+  final VoidCallback onBack;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) onBack();
+    },
+    child: IconButton(tooltip: tooltip, onPressed: onBack, icon: const Icon(Icons.arrow_back)),
+  );
+}

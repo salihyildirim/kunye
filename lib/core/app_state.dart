@@ -16,18 +16,18 @@ import 'ids.dart';
 import 'model.dart';
 import 'store.dart';
 
-/// Cihazın görevi. Yetki değil, varsayılan ekrandır: herkes kendi işine odaklı
-/// bir ekran görür. Tek kesin kural enkaz içi/dışı bilgisidir (bkz. fold.dart).
+/// Telefonu kim, ne için kullanıyor. Her rol kendi tek ekranını görür.
 enum Role {
-  yonetim('Yönetim', 'Tüm alanları görür; enkaz açar, kişileri görevlendirir.'),
-  kamp('Anakamp Güvenlik', 'Kampa giriş-çıkışları ve kamp yoklamasını tutar.'),
-  enkaz('Enkaz Güvenlik', 'Bir enkazın içi-dışı, giriş-çıkış saatleri ve tahliye.'),
-  izleyici('İzleyici', 'Sadece görür; kayıt yapmaz.');
+  yonetim('Yönetim'),
+  kamp('Anakamp güvenliği'),
+  enkaz('Enkaz güvenliği'),
+  uye('Ekip üyesi');
 
-  const Role(this.label, this.help);
+  const Role(this.label);
 
   final String label;
-  final String help;
+
+  bool get guard => this == kamp || this == enkaz;
 }
 
 class DeviceInfo {
@@ -41,7 +41,8 @@ class DeviceInfo {
     this.awake = true,
     this.alarmOn = true,
     this.listen,
-  });
+    List<String>? mine,
+  }) : mine = mine ?? [];
 
   /// Kalıcı cihaz kimliği; görev yazar kimliklerinin ön eki.
   final String id;
@@ -62,36 +63,41 @@ class DeviceInfo {
   /// Bu telefon bir ekip üyesininse: alarm dinleme kaydı.
   Listen? listen;
 
+  /// Güvenlik telefonu: sorumlu olunan kişiler (yalnız bu cihazın ekranı).
+  List<String> mine;
+
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'u': user,
-        'r': role.name,
-        'dark': dark,
-        'awake': awake,
-        'alarm': alarmOn,
-        's': ?site,
-        'o': ?op,
-        'l': ?listen?.toJson(),
-      };
+    'm': mine,
+    'id': id,
+    'u': user,
+    'r': role.name,
+    'dark': dark,
+    'awake': awake,
+    'alarm': alarmOn,
+    's': ?site,
+    'o': ?op,
+    'l': ?listen?.toJson(),
+  };
 
   factory DeviceInfo.fromJson(Map<String, dynamic> j) => DeviceInfo(
-        j['id'] as String,
-        user: j['u'] as String? ?? '',
-        role: Role.values.asNameMap()[j['r']] ?? Role.yonetim,
-        site: j['s'] as String?,
-        op: j['o'] as String?,
-        dark: j['dark'] == true,
-        awake: j['awake'] != false,
-        alarmOn: j['alarm'] != false,
-        listen: Listen.tryParse(j['l']),
-      );
+    j['id'] as String,
+    user: j['u'] as String? ?? '',
+    role: Role.values.asNameMap()[j['r']] ?? Role.yonetim,
+    site: j['s'] as String?,
+    op: j['o'] as String?,
+    dark: j['dark'] == true,
+    awake: j['awake'] != false,
+    alarmOn: j['alarm'] != false,
+    listen: Listen.tryParse(j['l']),
+    mine: (j['m'] as List? ?? const []).cast<String>().toList(),
+  );
 }
 
 /// Gelen paketin sonucu: kullanıcıya gösterilecek metin; [warn] ise eksik var.
 typedef Received = ({String text, bool warn});
 
 class AppState extends ChangeNotifier {
-  AppState._(this.root, this.device, this.ops, this.registry, this.warnings, this._mesh) {
+  AppState._(this.root, this.device, this.ops, this.warnings, this._mesh) {
     alarm.onAck = _recordAck;
   }
 
@@ -114,7 +120,6 @@ class AppState extends ChangeNotifier {
   final Directory root;
   final DeviceInfo device;
   final List<OpMeta> ops;
-  List<Member> registry;
   OpStore? store;
 
   /// Açılışta fark edilen sorunlar (bozuk dosya vb.); başlangıç ekranında gösterilir.
@@ -145,31 +150,28 @@ class AppState extends ChangeNotifier {
 
     final df = File('${root.path}/device.json');
     var device = await readJson(
-        df, (j) => DeviceInfo.fromJson(j as Map<String, dynamic>), 'Cihaz ayarları');
+      df,
+      (j) => DeviceInfo.fromJson(j as Map<String, dynamic>),
+      'Cihaz ayarları',
+    );
     if (device == null) {
       device = DeviceInfo(newId(8));
       await writeJsonAtomic(df, device.toJson());
     }
 
-    final registry = await readJson(
-          File('${root.path}/registry.json'),
-          (j) => [
-            for (final m in j as List) Member.fromJson((m as Map).cast<String, dynamic>()),
-          ],
-          'Personel listesi',
-        ) ??
-        <Member>[];
-
     final ops = <OpMeta>[];
     await for (final d in Directory('${root.path}/ops').list()) {
       if (d is! Directory) continue;
-      final meta = await readJson(File('${d.path}/op.json'),
-          (j) => OpMeta.fromJson(j as Map<String, dynamic>), 'Bir görevin başlığı');
+      final meta = await readJson(
+        File('${d.path}/op.json'),
+        (j) => OpMeta.fromJson(j as Map<String, dynamic>),
+        'Bir görevin başlığı',
+      );
       if (meta != null) ops.add(meta);
     }
     ops.sort((a, b) => b.created.compareTo(a.created));
 
-    final s = AppState._(root, device, ops, registry, warnings, mesh);
+    final s = AppState._(root, device, ops, warnings, mesh);
     s._cleanShares().ignore();
     final active = device.op;
     if (active != null && ops.any((o) => o.id == active)) {
@@ -199,20 +201,21 @@ class AppState extends ChangeNotifier {
     final where = switch (device.role) {
       Role.yonetim => 'Yönetim',
       Role.kamp => 'Anakamp',
-      Role.enkaz => store?.snap.areas[device.site]?.code ?? 'Enkaz',
-      Role.izleyici => 'İzleyici',
+      Role.enkaz => 'Enkaz',
+      Role.uye => 'Ekip',
     };
     return '$where · ${device.user}';
   }
 
   /// Bu cihazın yetkili olduğu alan (taşımalara "src" olarak yazılır).
   String? get authority => switch (device.role) {
-        Role.enkaz => device.site,
-        Role.kamp => campId,
-        _ => null,
-      };
+    Role.enkaz => device.site,
+    Role.kamp => campId,
+    _ => null,
+  };
 
-  bool get readOnly => device.role == Role.izleyici;
+  /// Ekip üyesinin telefonu kayıt tutmaz, yalnızca alarm dinler.
+  bool get readOnly => device.role == Role.uye;
 
   /// Diske yazılamazsa bellek de eski haline döner ([revert]) ve hata fırlatılır:
   /// ekranda "kayıtlı" görünüp yeniden açılışta kaybolan ayar olmasın.
@@ -266,7 +269,12 @@ class AppState extends ChangeNotifier {
   /// Seçilen kişilerin telefonlarına alarm gönderir. Hata metni döner (null = gitti).
   /// [find]: bulma sinyali ("Bul" ekranı): deneme gibi çalar, ekranında
   /// "SİZİ ARIYORLAR" yazar; kayıtta da öyle görünür.
-  Future<String?> sendAlarm(String area, List<String> to, {bool test = false, bool find = false}) async {
+  Future<String?> sendAlarm(
+    String area,
+    List<String> to, {
+    bool test = false,
+    bool find = false,
+  }) async {
     final drill = test || find;
     final st = store;
     // Boş liste protokolde "kayıtlı herkes" demek: kimse seçilmeden herkes çalmasın.
@@ -278,19 +286,27 @@ class AppState extends ChangeNotifier {
     Ev? ev;
     Object? recordError;
     try {
-      ev = await st.record(K.alarm, {'id': id, 'a': area, 'p': to, if (drill) 't': true, if (find) 'f': true});
+      ev = await st.record(K.alarm, {
+        'id': id,
+        'a': area,
+        'p': to,
+        if (drill) 't': true,
+        if (find) 'f': true,
+      });
     } catch (e) {
       recordError = e;
     }
-    final ok = await alarm.send(AlarmMsg(
-      kind: AlarmKind.alarm,
-      id: id,
-      to: to,
-      site: st.snap.areas[area]?.code ?? '',
-      test: drill,
-      by: label,
-      find: find,
-    ));
+    final ok = await alarm.send(
+      AlarmMsg(
+        kind: AlarmKind.alarm,
+        id: id,
+        to: to,
+        site: st.snap.areas[area]?.code ?? '',
+        test: drill,
+        by: label,
+        find: find,
+      ),
+    );
     if (!ok) {
       // Gitmeyen alarm kayıtta "gönderildi" görünmesin.
       if (ev != null) await st.undo(ev).then<void>((_) {}, onError: (Object _) {});
@@ -382,13 +398,67 @@ class AppState extends ChangeNotifier {
   /// Ad ya da rol değişirse etkin görevde "görev devri" kaydı düşülür
   /// (INSARAG: güvenlik sorumlusu operasyon sırasında değişebilir).
   Future<void> setUserRole(String user, Role role, {String? site}) async {
+    site = role == Role.enkaz ? site ?? enkazId : null;
     final changed = user.trim() != device.user || role != device.role || site != device.site;
+    if (role != device.role) device.mine = []; // başka rolün sorumluluk listesi taşınmaz
     device
       ..user = user.trim()
       ..role = role
-      ..site = role == Role.enkaz ? site : null;
+      ..site = site;
     await _saveDevice();
-    if (changed && store != null) await store!.duty(device.user, role.label);
+    if (changed && store != null && !readOnly) await store!.duty(device.user, role.label);
+  }
+
+  /// Güvenlik telefonunun sorumlu olduğu kişiler.
+  Future<void> setMine(List<String> ids) {
+    final prev = device.mine;
+    device.mine = ids;
+    return _saveDevice(revert: () => device.mine = prev);
+  }
+
+  /// Ekip listesini kurar (bir kez): enkaz bölgesi açılır, herkes anakampta başlar.
+  Future<void> createTeam(List<String> names) async {
+    final people = [for (final n in names) Member(id: newId(), name: n)];
+    final st = await _newOp('Ekip');
+    await st.recordAll([
+      (K.op, {'n': 'Ekip', 'lim': defaultLimitMin}),
+      (K.area, {'id': enkazId, 'n': 'Enkaz bölgesi'}),
+      for (final m in people) (K.member, m.toJson()),
+      if (people.isNotEmpty)
+        (
+          K.move,
+          {
+            'p': [for (final m in people) m.id],
+            'a': campId,
+            'z': 0,
+          },
+        ),
+    ]);
+  }
+
+  /// Listeye yeni kişi ekler. Yönetimde anakampa yerleşir; güvenlikte
+  /// (misafir dahil) doğrudan bu telefonun alanına ve sorumluluk listesine.
+  Future<Member> addPerson(String name, {String org = '', bool mine = true}) async {
+    final st = store!;
+    final m = Member(id: newId(), name: name.trim(), org: org.trim());
+    final (area, zone) = switch (device.role) {
+      Role.enkaz => (device.site ?? enkazId, Zone.out),
+      _ => (campId, Zone.none),
+    };
+    await st.recordAll([
+      (K.member, m.toJson()),
+      (
+        K.move,
+        {
+          'p': [m.id],
+          'a': area,
+          'z': zone.index,
+          'src': ?authority,
+        },
+      ),
+    ]);
+    if (mine && device.role.guard) await setMine([...device.mine, m.id]);
+    return m;
   }
 
   Future<void> setPrefs({bool? dark, bool? awake}) {
@@ -415,12 +485,12 @@ class AppState extends ChangeNotifier {
   }
 
   OpMeta _meta(String id, String name, List<int> key) => OpMeta(
-        id: id,
-        name: name,
-        key: key,
-        created: DateTime.now().millisecondsSinceEpoch,
-        writer: '${device.id}-${newId(3)}',
-      );
+    id: id,
+    name: name,
+    key: key,
+    created: DateTime.now().millisecondsSinceEpoch,
+    writer: '${device.id}-${newId(3)}',
+  );
 
   Future<OpStore> _newOp(String name) async {
     final meta = _meta(newId(), name, randomBytes(32));
@@ -443,9 +513,6 @@ class AppState extends ChangeNotifier {
     if (store != st) store?.dispose();
     store = _wire(st);
     device.op = st.meta.id;
-    if (device.role == Role.enkaz && st.snap.areas[device.site]?.isSite != true) {
-      device.site = null; // başka göreve geçildi: enkaz yeniden seçilmeli
-    }
     await _saveDevice();
   }
 
@@ -481,14 +548,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------------------------------------------------------------- personel
-
-  Future<void> saveRegistry(List<Member> list) async {
-    registry = list;
-    await writeJsonAtomic(File('${root.path}/registry.json'), [for (final m in list) m.toJson()]);
-    notifyListeners();
-  }
-
   // --------------------------------------------------------------- eşitleme
 
   List<int>? keyOf(String op) {
@@ -501,16 +560,18 @@ class AppState extends ChangeNotifier {
   /// Yüz yüze verilen katılım paketi: görev anahtarı + tüm kayıt.
   Uint8List joinPacket() {
     final st = store!;
-    return Codec.join(Bundle(
-      op: st.meta.id,
-      from: st.dev,
-      label: label,
-      now: st.now,
-      vec: st.vector(),
-      events: st.events,
-      opName: st.meta.name,
-      key: st.meta.key,
-    ));
+    return Codec.join(
+      Bundle(
+        op: st.meta.id,
+        from: st.dev,
+        label: label,
+        now: st.now,
+        vec: st.vector(),
+        events: st.events,
+        opName: st.meta.name,
+        key: st.meta.key,
+      ),
+    );
   }
 
   /// Şifreli eşitleme paketi. [to] biliniyorsa yalnızca onun eksiği gider.
@@ -567,11 +628,14 @@ class AppState extends ChangeNotifier {
     if (!active) {
       if (store == null) {
         await _activate(st);
-        text = knownKey == null ? '"$name" görevine katıldınız ($n kayıt).' : '"$name" açıldı: $n yeni kayıt.';
+        text = knownKey == null
+            ? '"$name" görevine katıldınız ($n kayıt).'
+            : '"$name" açıldı: $n yeni kayıt.';
       } else {
         st.dispose();
         notifyListeners();
-        text = '"$name" görevine $n kayıt eklendi. Açık görev DEĞİŞMEDİ; o göreve '
+        text =
+            '"$name" görevine $n kayıt eklendi. Açık görev DEĞİŞMEDİ; o göreve '
             'görev listesinden geçebilirsiniz.';
       }
     } else {

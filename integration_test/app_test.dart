@@ -14,6 +14,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:kunye/alarm/alarm.dart';
 import 'package:kunye/main.dart' as entry;
 import 'package:kunye/ui/scope.dart';
+import 'package:stack_trace/stack_trace.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -44,15 +45,24 @@ void main() {
 
   testWidgets('alarm ağı kurulur ya da neden kurulamadığını söyler (çökmez, asılı kalmaz)',
       (t) async {
-    await t.pump(const Duration(seconds: 1));
-    final keys = await AlarmKeys.fromOpKey(List<int>.generate(32, (i) => i));
-    await app.alarm.configure(keys: keys).timeout(const Duration(seconds: 30));
-    expect(app.alarm.status, isNot(anyOf('Kapalı', 'Başlatılıyor…')));
-    // Gerçek Bluetooth yığınında yayın ve tarama ayrı ayrı onaylanır (raporda görünür).
-    await t.pump(const Duration(seconds: 3));
-    debugPrint('ALARM DURUMU: ${app.alarm.status} · sağlıklı: ${app.alarm.healthy}');
-    await app.alarm.configure().timeout(const Duration(seconds: 30));
-    expect(app.alarm.status, 'Kapalı');
-    expect(app.alarm.running, isFalse);
+    // Hata olursa async zincirin tamamı yazdırılır (çerçeveler dart:async'te kalmasın).
+    final done = Completer<void>();
+    Chain.capture(() async {
+      await t.pump(const Duration(seconds: 1));
+      final keys = await AlarmKeys.fromOpKey(List<int>.generate(32, (i) => i));
+      await app.alarm.configure(keys: keys).timeout(const Duration(seconds: 30));
+      expect(app.alarm.status, isNot(anyOf('Kapalı', 'Başlatılıyor…')));
+      // Gerçek Bluetooth yığınında yayın ve tarama ayrı ayrı onaylanır (raporda görünür).
+      await t.pump(const Duration(seconds: 3));
+      debugPrint('ALARM DURUMU: ${app.alarm.status} · sağlıklı: ${app.alarm.healthy}');
+      await app.alarm.configure().timeout(const Duration(seconds: 30));
+      expect(app.alarm.status, 'Kapalı');
+      expect(app.alarm.running, isFalse);
+      if (!done.isCompleted) done.complete();
+    }, onError: (e, chain) {
+      debugPrint('ZINCIR: $e\n$chain');
+      if (!done.isCompleted) done.completeError(e, chain);
+    });
+    await done.future;
   });
 }

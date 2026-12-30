@@ -22,9 +22,9 @@ dependencies:
   cryptography: ^2.9.0 # eşitleme paketleri için AES-256-GCM (saf Dart)
   wakelock_plus: ^1.7.0 # enkaz ekranı ve QR gösterirken ekran açık
   # Telefon alarmı: altyapısız Bluetooth mesh (Salih'in paketi; GEA Mesh ile aynı).
-  # CI (Codemagic) için paket değişiklikleri git'e/pub.dev'e gönderilmeli.
-  flutter_mesh_network:
-    path: ../flutter_mesh_network
+  # pub.dev'den gelir. Paketi de değiştirirken yandaki kopyasına çevirmek
+  # için pubspec_overrides.yaml kullanılır (README, "Paketle birlikte").
+  flutter_mesh_network: ^0.2.0
 
 dependency_overrides:
   # Kilitli iPhone'u başka iPhone'un görebilmesi için yamalı kopya (third_party/README.md).

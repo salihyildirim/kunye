@@ -266,9 +266,10 @@ packages:
   flutter_mesh_network:
     dependency: "direct main"
     description:
-      path: "../flutter_mesh_network"
-      relative: true
-    source: path
+      name: flutter_mesh_network
+      sha256: "99ea5e5568a194e1bd553e5e8ae3bfe3da799986e0e1bb8a9636316508aad314"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.2.0"
   flutter_test:
     dependency: "direct dev"

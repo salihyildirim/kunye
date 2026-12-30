@@ -146,7 +146,7 @@ hukuki bir inceleme muaf derse `<false/>`. Anahtar yokken her derleme TestFlight
       güvenliği uygulamaları kabul görür): başvurun.
 - [x] **iOS derlemesi GitHub Actions'ta** (3 Ara 2026): özel depo
       `salihyildirim/kunye`, iş akışı `.github/workflows/ios.yml` (elle başlatılır:
-      `gh workflow run ios.yml -f mesh_ref=<dal>`): imzasız release derlemesi,
+      `gh workflow run ios.yml`): imzasız release derlemesi,
       kurulabilir imzasız IPA (Sideloadly/AltStore ile kendi Apple kimliğinizle
       imzalanır) ve simülatörde açılış + siren testi (`integration_test/`). Paket
       deposunda da her gönderimde örnek uygulama iOS için derlenir.
@@ -164,9 +164,8 @@ hukuki bir inceleme muaf derse `<false/>`. Anahtar yokken her derleme TestFlight
 
 ## 7. Telefon alarmı (Bluetooth) için ek şartlar
 
-- [ ] `flutter_mesh_network` şu an yol bağımlılığı (`../flutter_mesh_network`).
-      Codemagic/GitHub Actions'ta derlenmesi için paketin 0.2.0 sürümü pub.dev'e
-      (ya da git deposuna) gönderilip `pubspec.yaml`'da `^0.2.0` yapılmalı.
+- [x] `flutter_mesh_network` pub.dev'den gelir (30 Ara 2026): 0.2.0 yayımlandı,
+      `pubspec.yaml`'da `^0.2.0`. Codemagic/GitHub Actions ek adım gerektirmez.
 - [ ] App Store inceleme notu `MAGAZA_METIN.md`'de. Arka plan modları (Bluetooth,
       ses) tek telefonda gösterilemez: Bluetooth'ta onu uyandıracak eş yoktur.
       İki telefonla kısa bir video çekip nota ekleyin (A alarm gönderir; kilitli

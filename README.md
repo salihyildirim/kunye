@@ -37,7 +37,7 @@ lib/core/   model, fold (durum), store (JSONL günlük + birleştirme),
 lib/ui/     pano (yönetim / anakamp / enkaz), tahliye-yoklama, kayıt defteri,
             geçmişe dön, kişi, eşitle (QR/dosya), ayarlar, personel listesi
 lib/alarm/  telefon alarmı: protokol (Ed25519 imza + AES-GCM, tekrar koruması),
-            servis (BLE mesh: ../flutter_mesh_network), siren (INSARAG 3 kısa),
+            servis (BLE mesh: flutter_mesh_network paketi), siren (INSARAG 3 kısa),
             background (Android ön plan hizmeti, iPhone cep modu, hazırlık denetimi)
 android/…/kunye/  MainActivity (siren, kilit ekranı), KeepAliveService, Notices
 ```
@@ -55,5 +55,23 @@ imzalayabilir; ekip telefonu kayıt QR'ı ile yalnızca doğrulama/okuma anahtar
 alır. Kornanın yerine geçmez. Android'de ön plan hizmetiyle kilitli ekranda ve
 başka uygulamadayken de dinler; iPhone kilitlenince Bluetooth'ta Android'e
 görünmez, bu yüzden dinlerken ekran kendiliğinden kilitlenmez (cep modu). Mesh
-paketi yol bağımlılığıdır: `../flutter_mesh_network` (0.2.0); CI için
-pub.dev'e gönderilmelidir.
+paketi pub.dev'den gelir: `flutter_mesh_network` 0.2.0. Derlemek için başka
+bir depo gerekmez.
+
+**Paketle birlikte geliştirme:** paketi de değiştirecekseniz deposunu
+Künye'nin yanına alın (`../flutter_mesh_network`) ve Künye klasöründe
+`pubspec_overrides.yaml` oluşturun (git'e girmez):
+
+```yaml
+dependency_overrides:
+  flutter_mesh_network:
+    path: ../flutter_mesh_network
+  # Bu dosya pubspec.yaml'daki dependency_overrides bölümünün yerine geçer:
+  # yamalı Bluetooth kopyası burada da yazılmazsa sessizce devre dışı kalır
+  # (third_party/README.md).
+  flutter_blue_plus_darwin:
+    path: third_party/flutter_blue_plus_darwin
+```
+
+Sonra `flutter pub get`. Dosyayı silip yeniden `flutter pub get` demek pub.dev
+sürümüne döndürür.

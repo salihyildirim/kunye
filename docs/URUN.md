@@ -191,7 +191,7 @@ Bilinçli olarak **v1'de olmayanlar**:
 - Google Nearby'nin iOS desteği bakımcı tarafından bile doğrulanmamış.
 - Multipeer yalnızca Apple'da var.
 
-**Telefon alarmı** (§5.7) GEA'nın kendi `flutter_mesh_network` (0.2.0) paketiyle
+**Telefon alarmı** (§5.7) GEA'nın kendi `flutter_mesh_network` (0.2.1) paketiyle
 BLE mesh üzerinden gider: menzildeki telefonlar mesajı birbirine aktarır,
 ulaşılamayan telefona 10 dakika boyunca yeniden denenir; mesh katmanı görev
 anahtarından türeyen anahtarla şifrelidir ve diske hiçbir şey yazmaz. Eşitleme

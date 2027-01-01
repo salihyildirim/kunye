@@ -55,7 +55,7 @@ imzalayabilir; ekip telefonu kayıt QR'ı ile yalnızca doğrulama/okuma anahtar
 alır. Kornanın yerine geçmez. Android'de ön plan hizmetiyle kilitli ekranda ve
 başka uygulamadayken de dinler; iPhone kilitlenince Bluetooth'ta Android'e
 görünmez, bu yüzden dinlerken ekran kendiliğinden kilitlenmez (cep modu). Mesh
-paketi pub.dev'den gelir: `flutter_mesh_network` 0.2.0. Derlemek için başka
+paketi pub.dev'den gelir: `flutter_mesh_network` 0.2.1. Derlemek için başka
 bir depo gerekmez.
 
 **Paketle birlikte geliştirme:** paketi de değiştirecekseniz deposunu
